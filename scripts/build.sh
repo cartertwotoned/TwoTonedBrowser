@@ -19,7 +19,13 @@ if [[ "$TT_TARGET" == macos-* ]]; then
   done
 fi
 mkdir -p "$TT_WORK/dist"
-find "$TT_OBJDIR/dist" -maxdepth 1 \( -name '*.dmg' -o -name '*.zip' -o -name '*.installer.exe' \) -exec cp {} "$TT_WORK/dist/" \;
+# A shell loop, not find -exec: on Windows, MSYS programs that start other
+# programs (find, tar) can fail at random with "cannot fork".
+shopt -s nullglob
+for f in "$TT_OBJDIR"/dist/*.dmg "$TT_OBJDIR"/dist/*.zip "$TT_OBJDIR"/dist/*.installer.exe; do
+  cp "$f" "$TT_WORK/dist/"
+done
+shopt -u nullglob
 ls -la "$TT_WORK/dist"
 if [[ "$TT_TARGET" == windows-* ]] && ! compgen -G "$TT_WORK/dist/*.installer.exe" >/dev/null; then
   echo "The build finished but made no installer (.installer.exe). Check the packaging output above for NSIS errors." >&2
