@@ -22,4 +22,10 @@ if [[ -z "$expected" || "$expected" != "$actual" ]]; then
   exit 1
 fi
 echo "Checksum OK, extracting"
-tar -xJf "$tarball" -C "$TT_WORK/src"
+if [[ "$TT_TARGET" == windows-* ]]; then
+  # MozillaBuild's tar fails to start xz on GitHub's Windows machines
+  # ("Cannot fork"), so Python unpacks it there instead.
+  "${PYTHON:-python3}" -c 'import sys, tarfile; tarfile.open(sys.argv[1]).extractall(sys.argv[2], **({"filter": "data"} if hasattr(tarfile, "data_filter") else {}))' "$tarball" "$TT_WORK/src"
+else
+  tar -xJf "$tarball" -C "$TT_WORK/src"
+fi
