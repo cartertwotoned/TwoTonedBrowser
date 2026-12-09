@@ -22,7 +22,9 @@ concurrency:
 
 jobs:
   macos:
-    runs-on: macos-15 # Apple Silicon
+    # Apple Silicon. Set the repository variable MAC_RUNNER (for example
+    # macos-14) to use another image when GitHub has no macos-15 machines free.
+    runs-on: ${{ vars.MAC_RUNNER || 'macos-15' }}
     timeout-minutes: 360
     env:
       TT_WORK: ${{ github.workspace }}/../build

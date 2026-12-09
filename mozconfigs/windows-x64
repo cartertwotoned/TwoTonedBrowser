@@ -2,3 +2,7 @@
 ac_add_options --target=x86_64-pc-windows-msvc
 ac_add_options --disable-default-browser-agent
 ac_add_options --disable-maintenance-service
+# Use Mozilla's own toolchains (clang, rust, nasm, NSIS, Windows SDK), downloaded
+# into the work folder, instead of whatever else is installed. Release source
+# doesn't do this by default.
+ac_add_options --enable-bootstrap
