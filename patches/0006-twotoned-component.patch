@@ -1,0 +1,43 @@
+--- a/browser/components/moz.build
++++ b/browser/components/moz.build
+@@ -77,6 +77,7 @@
+     "textrecognition",
+     "topsites",
+     "translations",
++    "twotoned",
+     "uitour",
+     "urlbar",
+     "webrtc",
+--- a/browser/components/BrowserComponents.manifest
++++ b/browser/components/BrowserComponents.manifest
+@@ -14,6 +14,8 @@
+ # Browser global components initializing before UI startup
+ category browser-before-ui-startup moz-src:///browser/components/sessionstore/SessionStore.sys.mjs SessionStore.init
+ category browser-before-ui-startup resource:///modules/BuiltInThemes.sys.mjs BuiltInThemes.maybeInstallActiveBuiltInTheme
++# TwoToned: start TwoToned's own features (accent colors, menu button)
++category browser-before-ui-startup resource:///modules/twotoned/TwoTonedStartup.sys.mjs TwoTonedStartup.init
+ #ifdef MOZ_NORMANDY
+ category browser-before-ui-startup resource://normandy/Normandy.sys.mjs Normandy.init
+ #endif
+--- a/browser/components/about/AboutRedirector.cpp
++++ b/browser/components/about/AboutRedirector.cpp
+@@ -130,6 +130,9 @@
+     {"robots", "chrome://browser/content/aboutRobots.xhtml",
+      nsIAboutModule::URI_SAFE_FOR_UNTRUSTED_CONTENT |
+          nsIAboutModule::ALLOW_SCRIPT},
++    // TwoToned: settings for TwoToned's own features
++    {"twotoned", "chrome://browser/content/twotoned/settings.html",
++     nsIAboutModule::ALLOW_SCRIPT | nsIAboutModule::IS_SECURE_CHROME_UI},
+     {"sessionrestore", "chrome://browser/content/aboutSessionRestore.xhtml",
+      nsIAboutModule::ALLOW_SCRIPT | nsIAboutModule::HIDE_FROM_ABOUTABOUT |
+          nsIAboutModule::IS_SECURE_CHROME_UI},
+--- a/browser/components/about/components.conf
++++ b/browser/components/about/components.conf
+@@ -31,6 +31,7 @@
+     'smartpage',
+     'smartwindowtasks',
+     'tabcrashed',
++    'twotoned',
+     'unloads',
+     'welcome',
+     'welcomeback',

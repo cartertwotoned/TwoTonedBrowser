@@ -1,0 +1,755 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+:root {
+  --accent: #1fb0e6;
+  --accent-2: #8b4fc9;
+  --on-accent: #0b0c10;
+  --bg: #f7f8fa;
+  --card: #ffffff;
+  --text: #1a1d26;
+  --subtle: #5b6070;
+  --border: #dfe2e8;
+  --control: #eceef2;
+  --radius: 12px;
+  color-scheme: light;
+  font: message-box;
+  font-size: 15px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #101218;
+    --card: #181b23;
+    --text: #e8eaf0;
+    --subtle: #9aa0ae;
+    --border: #262a35;
+    --control: #232733;
+    color-scheme: dark;
+  }
+}
+
+body {
+  margin: 0;
+  padding: 40px 24px 64px;
+  background: var(--bg);
+  color: var(--text);
+}
+
+a {
+  color: var(--accent);
+}
+
+.page-header,
+main {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 650;
+}
+
+h2 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--subtle);
+}
+
+.subtle {
+  color: var(--subtle);
+  font-size: 13px;
+  margin: 2px 0 0;
+}
+
+section {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 20px 8px;
+  margin-bottom: 20px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+}
+
+h2 + .row {
+  border-top: none;
+}
+
+.row.column {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.row[hidden] {
+  display: none;
+}
+
+.label {
+  display: flex;
+  flex-direction: column;
+}
+
+.title {
+  font-weight: 600;
+}
+
+/* Segmented control */
+.segmented {
+  display: inline-flex;
+  background: var(--control);
+  border-radius: 9px;
+  padding: 3px;
+  flex-shrink: 0;
+}
+
+.segmented button {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 16px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.segmented button[aria-checked="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* Swatches */
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.swatch {
+  appearance: none;
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  cursor: pointer;
+  padding: 0;
+}
+
+.swatch[aria-checked="true"],
+.swatch.custom[selected] {
+  outline-color: var(--text);
+}
+
+.swatch[aria-checked="true"]::after {
+  content: "✓";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+}
+
+.swatch.custom {
+  display: inline-block;
+  box-sizing: border-box;
+  background: conic-gradient(#ef4444, #eab308, #22c55e, #14b8a6, #1fb0e6, #8b4fc9, #ec4899, #ef4444);
+  overflow: hidden;
+}
+
+.swatch.custom input {
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
+.swatch:focus-visible,
+.swatch.custom:focus-within,
+.segmented button:focus-visible,
+.switch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Switch */
+.switch {
+  appearance: none;
+  flex-shrink: 0;
+  width: 40px;
+  height: 24px;
+  margin: 0;
+  border-radius: 12px;
+  background: var(--control);
+  border: 1px solid var(--border);
+  position: relative;
+  cursor: pointer;
+  transition: background-color 120ms;
+}
+
+.switch::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  inset-inline-start: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--subtle);
+  transition: inset-inline-start 120ms, background-color 120ms;
+}
+
+.switch:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.switch:checked::before {
+  inset-inline-start: 18px;
+  background: var(--on-accent);
+}
+
+.switch:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.badge {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--control);
+  color: var(--subtle);
+  flex-shrink: 0;
+}
+
+/* Site lists */
+.site-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.site-list:empty::before {
+  content: attr(data-empty);
+  color: var(--subtle);
+  font-size: 13px;
+}
+
+.site-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 6px 6px 12px;
+  border-radius: 8px;
+  background: var(--control);
+}
+
+.site-list .site {
+  flex: 1;
+  font-weight: 600;
+}
+
+.site-list .tag {
+  font-size: 12px;
+  color: var(--subtle);
+}
+
+.site-list .toggles {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+
+.site-list .toggles label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+
+.site-list .toggles input {
+  accent-color: var(--accent);
+  margin: 0;
+}
+
+.site-list .account-name {
+  font: inherit;
+  font-size: 13px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  width: 14em;
+}
+
+/* Select */
+.select {
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--control);
+  color: var(--text);
+  flex-shrink: 0;
+}
+
+.select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Buttons */
+.buttons {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.button {
+  appearance: none;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 14px;
+  background: var(--control);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.button[hidden] {
+  display: none;
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Live preview */
+.preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0 12px;
+  padding: 14px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.preview-tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: var(--card);
+  border: 2px solid transparent;
+  background-image: linear-gradient(var(--card), var(--card)),
+    linear-gradient(96deg, var(--accent) 20%, var(--accent-2) 80%);
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+  font-size: 13px;
+}
+
+.preview-tab .dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent-2);
+}
+
+.preview-field {
+  flex: 1;
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 2px solid var(--accent);
+  color: var(--subtle);
+  font-size: 13px;
+}
+
+.preview-button {
+  appearance: none;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 14px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Site checks with your own keys */
+.intro {
+  margin: 4px 0 8px;
+  line-height: 1.45;
+}
+
+.key-field {
+  display: flex;
+  gap: 8px;
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 13px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--control);
+  color: var(--text);
+}
+
+/* The Show button does this. */
+.text::-moz-reveal {
+  display: none;
+}
+
+.text:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.key-status:empty {
+  display: none;
+}
+
+.service details {
+  font-size: 13px;
+}
+
+.service summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.service ol {
+  margin: 8px 0 4px;
+  padding-inline-start: 20px;
+  line-height: 1.5;
+}
+
+/* Site notes list */
+.site-list .note-preview {
+  flex: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.range-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.range {
+  width: 180px;
+  accent-color: var(--accent);
+}
+
+.range-row output {
+  min-width: 3.5em;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.shortcut-button {
+  min-width: 9em;
+  font-variant-numeric: tabular-nums;
+}
+
+.shortcut-button[recording] {
+  outline: 2px solid var(--accent);
+}
+
+.shortcut-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.shortcut-error {
+  color: #ef4444;
+  font-size: 0.9em;
+}
+
+.account-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.account-color {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+/* "Auto" burner color: the ring shows it's chosen; no check mark over the word. */
+.swatch.auto::after {
+  display: none;
+}
+
+.swatch.auto {
+  font-weight: 600;
+}
+
+/* TwoToned menu order */
+.menu-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.menu-items li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 4px 12px;
+  border-radius: 8px;
+  background: var(--control);
+}
+
+.menu-items li[data-hidden] span {
+  color: var(--subtle);
+}
+
+.menu-items label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.menu-items input {
+  accent-color: var(--accent);
+}
+
+.menu-items .button.icon {
+  padding: 3px 10px;
+}
+
+/* Shortcuts: groups and the filter */
+#shortcut-filter {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 10px;
+}
+
+.shortcut-group > h3 {
+  margin: 18px 0 2px;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--subtle);
+}
+
+.shortcut-group[hidden],
+.shortcut-group .row[hidden] {
+  display: none;
+}
+
+.shortcut-button[unset]:not([recording]) {
+  color: var(--subtle);
+  font-weight: 500;
+}
+
+/* Saved data, export and import */
+.section-intro {
+  margin: 0 0 6px;
+}
+
+.data-group {
+  padding: 12px 0 14px;
+  border-top: 1px solid var(--border);
+}
+
+.section-intro + .data-group {
+  border-top: none;
+}
+
+.data-group > h3 {
+  margin: 0 0 2px;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--subtle);
+}
+
+.data-list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.data-list li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 8px 8px 12px;
+  border-radius: 8px;
+  background: var(--control);
+}
+
+.data-list .label {
+  flex: 1;
+  min-width: 0;
+}
+
+.data-list .meta {
+  font-size: 12px;
+  color: var(--subtle);
+  text-align: end;
+  white-space: nowrap;
+}
+
+.data-list li[empty] .title {
+  color: var(--subtle);
+}
+
+.data-status:empty {
+  display: none;
+}
+
+.data-status {
+  margin: 0 0 12px;
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 6px 16px;
+  font-size: 13px;
+}
+
+.choices[hidden] {
+  display: none;
+}
+
+.choices:empty::before {
+  content: attr(data-empty);
+  color: var(--subtle);
+}
+
+.choices label {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.choices input {
+  accent-color: var(--accent);
+  margin: 0;
+}
+
+.choices .subtle {
+  font-size: 12px;
+}
+
+.password-fields {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.password-fields[hidden],
+.buttons[hidden] {
+  display: none;
+}
+
+.import-file:empty {
+  display: none;
+}
+
+#export-status:empty,
+#import-status:empty {
+  display: none;
+}
+
+#export-status[error],
+#import-status[error],
+#data-status[error] {
+  color: #ef4444;
+}
+
+/* Claude › setup commands */
+.claude-command {
+  margin: 8px 0;
+  padding: 10px 12px;
+  max-width: 100%;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+  border-radius: 8px;
+  background: light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.06));
+  font-family: "TwoToned Mono", ui-monospace, monospace;
+  font-size: 12px;
+  user-select: all;
+}

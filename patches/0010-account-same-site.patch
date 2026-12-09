@@ -1,0 +1,23 @@
+--- a/netwerk/ipc/DocumentLoadListener.cpp
++++ b/netwerk/ipc/DocumentLoadListener.cpp
+@@ -861,6 +861,20 @@
+   // content principal.
+   if (!aURI || !net::SchemeIsHttpOrHttps(aURI)) {
+     return Nothing();
++  }
++
++  // TwoToned: a page moving within its own site keeps its container, so a tab
++  // stays in the account it is using (browser/components/twotoned/
++  // TwoTonedAccounts.sys.mjs). Only a new tab or a load from another site picks
++  // one.
++  if (WindowGlobalParent* current = aContext->GetCurrentWindowGlobal()) {
++    nsIPrincipal* principal = current->DocumentPrincipal();
++    bool thirdParty = true;
++    if (principal && principal->GetIsContentPrincipal() &&
++        NS_SUCCEEDED(principal->IsThirdPartyURI(aURI, &thirdParty)) &&
++        !thirdParty) {
++      return Nothing();
++    }
+   }
+ 
+   nsCOMPtr<nsISiteContainerService> siteContainers =

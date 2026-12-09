@@ -1,0 +1,4 @@
+. "${TT_REPO}/mozconfigs/common"
+ac_add_options --target=x86_64-pc-windows-msvc
+ac_add_options --disable-default-browser-agent
+ac_add_options --disable-maintenance-service

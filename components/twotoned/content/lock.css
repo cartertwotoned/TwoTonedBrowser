@@ -1,0 +1,89 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* The app lock's cover (TwoTonedLock.sys.mjs), over the whole window. */
+
+#twotoned-lock {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: light-dark(#f7f8fa, #101218);
+  color: light-dark(#15141a, #fbfbfe);
+  font: message-box;
+  font-size: 15px;
+  text-align: center;
+  /* Lets the window be dragged by its top edge (no title bar on Mac). */
+  -moz-window-dragging: drag;
+}
+
+#twotoned-lock > * {
+  -moz-window-dragging: no-drag;
+}
+
+.twotoned-lock-logo {
+  width: 72px;
+  height: 72px;
+  margin-bottom: 8px;
+}
+
+#twotoned-lock h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.twotoned-lock-hint,
+.twotoned-lock-status {
+  margin: 0;
+  opacity: 0.75;
+}
+
+.twotoned-lock-status:empty {
+  display: none;
+}
+
+.twotoned-lock-button {
+  appearance: none;
+  margin-top: 12px;
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--twotoned-accent, #1fb0e6);
+  color: var(--twotoned-on-accent, #ffffff);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.twotoned-lock-back {
+  appearance: none;
+  padding: 6px 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.twotoned-lock-button:focus-visible,
+.twotoned-lock-back:focus-visible {
+  outline: 2px solid var(--twotoned-accent, #1fb0e6);
+  outline-offset: 3px;
+}
+
+.twotoned-lock-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* Burner tabs' titles and icons are hidden while burner tabs are locked. */
+:root[twotoned-burners-locked] .tabbrowser-tab[twotoned-burner] :is(.tab-label, .tab-icon-image, .tab-icon-stack) {
+  visibility: hidden;
+}

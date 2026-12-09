@@ -1,0 +1,297 @@
+--- a/browser/components/preferences/preferences.js
++++ b/browser/components/preferences/preferences.js
+@@ -353,7 +353,9 @@
+   home: {
+     l10nId: "home-section",
+     iconSrc: "chrome://browser/skin/home.svg",
+-    groupIds: ["defaultBrowserHome", "startupHome", "homepage", "home"],
++    // TwoToned: no "home" group (Firefox Home content: stories, sponsored
++    // shortcuts); TwoToned has its own new tab page.
++    groupIds: ["defaultBrowserHome", "startupHome", "homepage"],
+     module: "chrome://browser/content/preferences/config/home-startup.mjs",
+   },
+   languages: {
+@@ -407,7 +409,8 @@
+   permissionsData: {
+     l10nId: "permissions-data-section",
+     iconSrc: "chrome://browser/skin/permissions.svg",
+-    groupIds: ["notificationsEntry", "permissions", "dataCollection"],
++    // TwoToned: no "dataCollection" group; telemetry is off and nothing is sent to Mozilla.
++    groupIds: ["notificationsEntry", "permissions"],
+     module: "chrome://browser/content/preferences/config/permissions-data.mjs",
+     visible: () => srdSectionEnabled("permissionsData"),
+   },
+--- a/browser/components/preferences/config/home-startup.mjs
++++ b/browser/components/preferences/config/home-startup.mjs
+@@ -27,7 +27,8 @@
+   NimbusFeatures: "resource://nimbus/ExperimentAPI.sys.mjs",
+ });
+ 
+-const DEFAULT_HOMEPAGE_URL = "about:home";
++// TwoToned: "Default" is TwoToned's new tab page, not Firefox Home.
++const DEFAULT_HOMEPAGE_URL = "chrome://browser/content/twotoned/newtab.html";
+ const HOMEPAGE_OVERRIDE_KEY = "homepage_override";
+ const URL_OVERRIDES_TYPE = "url_overrides";
+ const NEW_TAB_KEY = "newTabURL";
+@@ -71,7 +72,8 @@
+   { id: "pref.browser.homepage.disable_button.current_page", type: "bool" },
+   { id: "pref.browser.homepage.disable_button.bookmark_page", type: "bool" },
+   { id: "pref.browser.homepage.disable_button.restore_default", type: "bool" },
+-  { id: "browser.newtabpage.enabled", type: "bool" },
++  // TwoToned: new tabs show TwoToned's page or a blank one (TwoTonedUI).
++  { id: "twotoned.newtab.enabled", type: "bool" },
+ 
+   // Startup
+   { id: "browser.startup.page", type: "int" },
+@@ -381,7 +383,7 @@
+   let newTabExtOptions = [];
+   panelPrefs.addSetting({
+     id: "homepageNewTabs",
+-    pref: "browser.newtabpage.enabled",
++    pref: "twotoned.newtab.enabled",
+     setup(onChange) {
+       let refreshExtensions = async () => {
+         newTabExtOptions = await getExtensionOptions(
+--- a/browser/components/preferences/config/appearance.mjs
++++ b/browser/components/preferences/config/appearance.mjs
+@@ -410,14 +410,7 @@
+               href: "about:preferences#accessibility",
+             },
+           },
+-          {
+-            id: "related-settings-home-link",
+-            l10nId: "related-settings-home-link",
+-            control: "moz-box-link",
+-            controlAttrs: {
+-              href: "about:preferences#home",
+-            },
+-          },
++          // TwoToned: no "Customize Firefox Home" link (Firefox Home isn't used).
+           {
+             id: "related-settings-tabs-browsing-link",
+             l10nId: "related-settings-tabs-browsing-link",
+--- a/browser/components/sidebar/sidebar-customize.mjs
++++ b/browser/components/sidebar/sidebar-customize.mjs
+@@ -177,6 +177,15 @@
+ 
+   getInputL10nId(view) {
+     return l10nMap.get(view);
++  }
++
++  openTwoTonedSettings(e) {
++    if (e.type == "click" || (e.type == "keydown" && e.code == "Enter")) {
++      e.preventDefault();
++      this.getWindow().switchToTabHavingURI("about:twotoned", true, {
++        triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
++      });
++    }
+   }
+ 
+   openFirefoxSettings(e) {
+@@ -349,7 +358,17 @@
+               </div>`
+           )}
+         </div>
+-        <div id="manage-settings">
++        <div id="manage-twotoned-settings" class="manage-settings">
++          <img src="chrome://browser/content/twotoned/logo.svg" class="icon" role="presentation" />
++          <a
++            href="about:twotoned"
++            @click=${this.openTwoTonedSettings}
++            @keydown=${this.openTwoTonedSettings}
++            data-l10n-id="sidebar-customize-twotoned-settings"
++          >
++          </a>
++        </div>
++        <div id="manage-settings" class="manage-settings">
+           <img src="chrome://browser/skin/preferences/category-general.svg" class="icon" role="presentation" />
+           <a
+             href="about:preferences"
+--- a/browser/components/sidebar/sidebar-customize.css
++++ b/browser/components/sidebar/sidebar-customize.css
+@@ -103,7 +103,7 @@
+   display: none;
+ }
+ 
+-#manage-settings {
++.manage-settings {
+   display: flex;
+   align-items: center;
+   gap: var(--space-small);
+--- a/browser/locales/en-US/browser/sidebar.ftl
++++ b/browser/locales/en-US/browser/sidebar.ftl
+@@ -82,7 +82,8 @@
+ sidebar-customize-extensions-header2 = Extensions
+ sidebar-customize-firefox-tools-header2 =
+   .label = Tools
+-sidebar-customize-firefox-settings = Manage { -brand-short-name } settings
++sidebar-customize-firefox-settings = Manage Firefox settings
++sidebar-customize-twotoned-settings = Manage TwoToned settings
+ sidebar-vertical-tabs =
+   .label = Vertical tabs
+ sidebar-settings2 =
+--- a/browser/locales/en-US/browser/preferences/preferences.ftl
++++ b/browser/locales/en-US/browser/preferences/preferences.ftl
+@@ -105,14 +105,14 @@
+ 
+ settings-pane-labs-header =
+     .heading = { -firefoxlabs-brand-name }
+-pane-experimental-description4 = Give our experimental features a try! They’re in development and evolving, which could impact how { -brand-short-name } works. We only receive data about your use of these features if you have <a data-l10n-name="data-collection">technical and interaction data</a> turned on.
++pane-experimental-description4 = Give Firefox’s experimental features a try! They’re in development and evolving, which could impact how { -brand-short-name } works. We only receive data about your use of these features if you have <a data-l10n-name="data-collection">technical and interaction data</a> turned on.
+ 
+ pane-experimental-reset =
+   .label = Restore Defaults
+   .accesskey = R
+ 
+-help-button-label2 = { -brand-short-name } support
+-  .title = { -brand-short-name } support
++help-button-label2 = Firefox support
++  .title = Firefox support
+ addons-button-label2 = Extensions and themes
+   .title = Extensions and themes
+ 
+@@ -181,7 +181,7 @@
+ search-results-empty-message2 =
+         Sorry! There are no results in Settings for “<span data-l10n-name="query"></span>”.
+ 
+-search-results-help-link = Need help? Visit <a data-l10n-name="url">{ -brand-short-name } Support</a>
++search-results-help-link = Need help? Visit <a data-l10n-name="url">Firefox Support</a>
+ 
+ ## General Section
+ 
+@@ -818,8 +818,8 @@
+ ## Firefox support
+ 
+ support-application-heading =
+-    .label = { -brand-short-name } support
+-    .description = Troubleshoot issues or share ideas with the community.
++    .label = Firefox support
++    .description = Mozilla’s help pages and community for Firefox, which TwoToned is built on.
+ 
+ support-get-help =
+     .label = Get help
+@@ -961,7 +961,7 @@
+     .accesskey = R
+ 
+ home-mode-choice-default-fx =
+-    .label = { -firefox-home-brand-name } (Default)
++    .label = TwoToned new tab (Default)
+ 
+ home-mode-choice-custom =
+     .label = Custom URLs…
+@@ -1091,7 +1091,7 @@
+ # When Firefox Suggest is enabled, this replaces `addressbar-header-1`.
+ addressbar-header-firefox-suggest-2 =
+     .label = { -firefox-suggest-brand-name }
+-    .description = Suggestions from { -brand-short-name } and our partners in your address bar.
++    .description = Suggestions from Firefox and Mozilla’s partners in your address bar.
+ 
+ addressbar-locbar-history-option =
+     .label = Browsing history
+@@ -1127,12 +1127,12 @@
+ 
+ # Toggles whether suggestions are obtained from Firefox Suggest or not (local or online).
+ addressbar-locbar-suggest-all-option-2 =
+-    .label = Suggestions from { -brand-short-name }
++    .label = Suggestions from Firefox
+     .description = Get suggestions from the web related to your search.
+ 
+ addressbar-locbar-suggest-sponsored-option-2 =
+     .label = Suggestions from sponsors
+-    .description = Support { -brand-short-name } with occasional sponsored suggestions.
++    .description = Support Firefox with occasional sponsored suggestions from Mozilla.
+ 
+ # This string is used for a checkbox in the settings UI that opts the
+ # user into "online" Firefox Suggest, allowing them to receive suggestions from
+@@ -1145,7 +1145,7 @@
+ 
+ addressbar-dismissed-suggestions-label-2 =
+     .label = Dismissed suggestions
+-    .description = Restore dismissed suggestions from sponsors and { -brand-short-name }.
++    .description = Restore dismissed suggestions from sponsors and Firefox.
+ addressbar-restore-dismissed-suggestions-button-2 =
+     .label = Restore suggestions
+ 
+--- a/browser/locales/en-US/browser/newtab/newtab.ftl
++++ b/browser/locales/en-US/browser/newtab/newtab.ftl
+@@ -305,7 +305,7 @@
+ #  (developer note): @nova-cleanup(remove-string): Remove string once Nova lands. We won't be having a description under "Recommended stories" anymore
+ newtab-custom-stories-toggle =
+   .label = Recommended stories
+-  .description = Exceptional content curated by the { -brand-product-name } family
++  .description = Exceptional content curated by Mozilla
+ newtab-recommended-stories-toggle =
+   .label = Recommended stories
+ newtab-custom-stories-personalized-toggle =
+@@ -1015,7 +1015,7 @@
+ 
+ # Strings for the default promo card
+ 
+-newtab-promo-card-title = Support { -brand-product-name }
++newtab-promo-card-title = Support Firefox
+ newtab-promo-card-body = Our sponsors support our mission to build a better web
+ newtab-promo-card-cta = Learn more
+ 
+@@ -1271,7 +1271,7 @@
+ 
+ home-prefs-stories-header2 =
+     .label = Stories
+-    .description = Exceptional content curated by the { -brand-product-name } family
++    .description = Exceptional content curated by Mozilla
+ 
+ home-prefs-widgets-header =
+     .label = Widgets
+@@ -1337,7 +1337,7 @@
+     .label = Weather
+ 
+ home-prefs-support-firefox-header-srd =
+-    .label = Support { -brand-product-name }
++    .label = Support Firefox
+ 
+ home-prefs-mission-message-learn-more-link-srd = Find out how
+ 
+@@ -1422,7 +1422,7 @@
+ newtab-privacy-message-info-6-cta = Learn more
+ newtab-privacy-message-info-7 = See which trackers { -brand-short-name } blocked.
+ newtab-privacy-message-info-7-cta = View protections
+-newtab-privacy-message-info-8 = Browsing with { -brand-short-name } supports { -vendor-short-name }’s mission to build a better web.
++newtab-privacy-message-info-8 = Browsing with Firefox supports { -vendor-short-name }’s mission to build a better web.
+ newtab-privacy-message-info-8-cta = Learn more
+ newtab-privacy-message-info-9 = Make { -brand-short-name } your go-to browser for built-in privacy.
+ newtab-privacy-message-info-9-cta = Make default
+--- a/browser/locales/en-US/browser/aboutDialog.ftl
++++ b/browser/locales/en-US/browser/aboutDialog.ftl
+@@ -76,9 +76,9 @@
+ aboutdialog-help-user = { -brand-product-name } Help
+ aboutdialog-submit-feedback = Submit Feedback
+ 
+-community-exp = { -brand-short-name } is a privacy-first browser by <label data-l10n-name="community-exp-mozillaLink">{ -vendor-short-name }</label>, built on <label data-l10n-name="community-exp-creditsLink">Firefox</label>.
++community-exp = { -brand-short-name } is a privacy-first browser by <label data-l10n-name="community-exp-mozillaLink">TwoToned Studios</label>, built on <label data-l10n-name="community-exp-creditsLink">Firefox</label>.
+ 
+-community-2 = { -brand-short-name } is a privacy-first browser by <label data-l10n-name="community-mozillaLink">{ -vendor-short-name }</label>, built on <label data-l10n-name="community-creditsLink">Firefox</label>.
++community-2 = { -brand-short-name } is a privacy-first browser by <label data-l10n-name="community-mozillaLink">TwoToned Studios</label>, built on <label data-l10n-name="community-creditsLink">Firefox</label>.
+ 
+ helpus = Open source: <label data-l10n-name="helpus-donateLink">view the code</label> or <label data-l10n-name="helpus-getInvolvedLink">report a problem</label>.
+ 
+--- a/toolkit/locales/en-US/toolkit/neterror/certError.ftl
++++ b/toolkit/locales/en-US/toolkit/neterror/certError.ftl
+@@ -8,7 +8,7 @@
+ 
+ cert-error-mitm-intro = Websites prove their identity via certificates, which are issued by certificate authorities.
+ 
+-cert-error-mitm-mozilla = { -brand-short-name } is backed by the non-profit Mozilla, which administers a completely open certificate authority (CA) store. The CA store helps ensure that certificate authorities are following best practices for user security.
++cert-error-mitm-mozilla = { -brand-short-name } is built on Firefox, which is backed by the non-profit Mozilla, which administers a completely open certificate authority (CA) store. The CA store helps ensure that certificate authorities are following best practices for user security.
+ 
+ cert-error-mitm-connection = { -brand-short-name } uses the Mozilla CA store to verify that a connection is secure, rather than certificates supplied by the user’s operating system. So, if an antivirus program or a network is intercepting a connection with a security certificate issued by a CA that is not in the Mozilla CA store, the connection is considered unsafe.
+ 
+--- a/browser/locales/en-US/browser/safebrowsing/blockedSite.ftl
++++ b/browser/locales/en-US/browser/safebrowsing/blockedSite.ftl
+@@ -45,7 +45,7 @@
+ safeb-blocked-addon-page-error-desc2-override = <strong>{ $sitename }</strong> may be linked to deceptive and harmful activity.
+ safeb-blocked-addon-page-error-desc3-override = <strong>What can you do about it?</strong>
+ safeb-blocked-addon-page-error-desc4-override = To stop this from happening again, you can remove or disable <strong>{ $addonName }</strong> from about:addons.
+-safeb-blocked-addon-page-learn-more3 = <a data-l10n-name='firefox_support_harmful_addons'>Learn more about { -brand-short-name }’s Harmful Add-on Protection</a>.
++safeb-blocked-addon-page-learn-more3 = <a data-l10n-name='firefox_support_harmful_addons'>Learn more about Firefox’s Harmful Add-on Protection</a>.
+ 
+ ## Alert shown when reporting a site as not deceptive fails
+ 

@@ -1,0 +1,64 @@
+# Checks once a day for a new Firefox release. When there is one, it opens a
+# pull request that moves TwoToned to it and bumps VERSION. Merging that pull
+# request starts release.yml, which builds and publishes the update.
+name: Firefox update
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Look for a new Firefox release
+        id: check
+        run: |
+          latest="$(curl -sSfL https://product-details.mozilla.org/1.0/firefox_versions.json | jq -r .LATEST_FIREFOX_VERSION)"
+          current="$(tr -d '[:space:]' < firefox-version.txt)"
+          echo "Current $current, latest $latest"
+          if ! [[ "$latest" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
+            echo "Unexpected version: $latest" >&2; exit 1
+          fi
+          newest="$(printf '%s\n%s\n' "$current" "$latest" | sort -V | tail -1)"
+          if [[ "$latest" == "$current" || "$newest" != "$latest" ]]; then
+            echo "Up to date."; exit 0
+          fi
+          branch="firefox-$latest"
+          if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
+            echo "A pull request for $latest already exists."; exit 0
+          fi
+          echo "latest=$latest" >> "$GITHUB_OUTPUT"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+      - name: Check the patches still apply
+        if: steps.check.outputs.latest
+        run: |
+          echo "${{ steps.check.outputs.latest }}" > firefox-version.txt
+          bash scripts/fetch-source.sh
+          bash scripts/prepare.sh
+        env:
+          TT_WORK: ${{ runner.temp }}/build
+          TT_TARGET: macos-arm64
+      - name: Open a pull request
+        if: steps.check.outputs.latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LATEST: ${{ steps.check.outputs.latest }}
+          BRANCH: ${{ steps.check.outputs.branch }}
+        run: |
+          IFS=. read -r major minor patch < VERSION
+          echo "$major.$minor.$((patch + 1))" > VERSION
+          git config user.name "github-actions[bot]"
+          git config user.email "41898499+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          git add firefox-version.txt VERSION
+          git commit -m "Update to Firefox $LATEST"
+          git push origin "$BRANCH"
+          gh pr create --head "$BRANCH" --title "Update to Firefox $LATEST" \
+            --body "Firefox $LATEST is out. The TwoToned patches apply cleanly to it. Merging this builds and publishes TwoToned $(cat VERSION)."

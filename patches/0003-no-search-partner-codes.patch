@@ -1,0 +1,31 @@
+--- a/toolkit/components/search/ConfigSearchEngine.sys.mjs
++++ b/toolkit/components/search/ConfigSearchEngine.sys.mjs
+@@ -738,6 +738,12 @@
+       }
+     }
+ 
++    // TwoToned: never send search partner codes to any engine.
++    this.#partnerCode = "";
++    for (let entry of partnerCodeMap.values()) {
++      entry.code = "";
++    }
++
+     for (const [type, urlData] of Object.entries(engineConfig.urls)) {
+       if (urlData) {
+         this.#setUrl(type, urlData, partnerCodeMap);
+@@ -776,6 +782,15 @@
+         .map(p => p.name);
+ 
+       for (const param of urlData.params) {
++        // TwoToned: drop partner, experiment and enterprise tracking params.
++        if (
++          param.experimentConfig != undefined ||
++          param.enterpriseValue != undefined ||
++          (typeof param.value == "string" &&
++            param.value.includes("{partnerCode}"))
++        ) {
++          continue;
++        }
+         switch (true) {
+           case param.value != undefined:
+             if (!isEnterprise || !enterpriseParams.includes(param.name)) {

@@ -1,0 +1,153 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* The site notes panel (TwoTonedNotes.sys.mjs), in the browser window. */
+
+#twotoned-notes {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  min-width: 220px;
+  background: var(--toolbar-bgcolor);
+  color: var(--toolbar-color);
+  border-inline-start: 1px solid var(--chrome-content-separator-color);
+  font: message-box;
+  z-index: 3;
+}
+
+#twotoned-notes[data-side="left"] {
+  border-inline-start: none;
+  border-inline-end: 1px solid var(--chrome-content-separator-color);
+}
+
+/* Over the page, along one side. */
+#twotoned-notes[data-style="overlay"] {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  box-shadow: 0 0 24px rgba(0, 0, 0, 0.35);
+}
+
+/* A box you move with its header and resize from its corner. */
+#twotoned-notes[data-style="floating"] {
+  position: absolute;
+  min-height: 160px;
+  border: 1px solid var(--chrome-content-separator-color);
+  border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  resize: both;
+  overflow: hidden;
+}
+
+.twotoned-notes-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 14px;
+  border-bottom: 1px solid var(--chrome-content-separator-color);
+}
+
+/* TwoToned's mark before the site name. */
+.twotoned-notes-header::before {
+  content: "";
+  flex: none;
+  width: 14px;
+  height: 14px;
+  background: url("chrome://browser/content/twotoned/logo.svg") center / contain no-repeat;
+}
+
+#twotoned-notes[data-style="floating"] .twotoned-notes-header {
+  cursor: grab;
+}
+
+.twotoned-notes-title {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.twotoned-notes-close {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: inherit;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.twotoned-notes-close:hover {
+  background: var(--toolbarbutton-hover-background);
+}
+
+.twotoned-notes-close:focus-visible,
+.twotoned-notes-text:focus-visible {
+  outline: 2px solid var(--focus-outline-color);
+  outline-offset: -2px;
+}
+
+.twotoned-notes-text {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 12px 14px;
+  border: none;
+  resize: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.twotoned-notes-text::placeholder {
+  color: inherit;
+  opacity: 0.6;
+}
+
+.twotoned-notes-status {
+  padding: 6px 14px 8px;
+  font-size: 11px;
+  opacity: 0.65;
+}
+
+.twotoned-notes-status:empty {
+  display: none;
+}
+
+/* Drag the inner edge to change the width (push and overlay). */
+.twotoned-notes-grip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  cursor: ew-resize;
+  z-index: 1;
+}
+
+#twotoned-notes[data-side="right"] .twotoned-notes-grip {
+  left: -3px;
+}
+
+#twotoned-notes[data-side="left"] .twotoned-notes-grip {
+  right: -3px;
+}
+
+#twotoned-notes[data-style="floating"] .twotoned-notes-grip {
+  display: none;
+}
+
+/* The dot on the TwoToned button when the site you're on has a note. */
+#twotoned-menu-button[twotoned-has-note] .toolbarbutton-icon {
+  background-image: radial-gradient(
+    circle at calc(100% - 2.5px) 2.5px,
+    var(--twotoned-accent, #1fb0e6) 2.5px,
+    transparent 3px
+  );
+}

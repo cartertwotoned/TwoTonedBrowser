@@ -1,0 +1,61 @@
+{
+  "manifest_version": 2,
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "twotoned-dark@twotoned.com"
+    }
+  },
+  "name": "TwoToned Dark",
+  "description": "TwoToned's dark theme.",
+  "author": "TwoToned Studios",
+  "version": "1.0.0",
+  "icons": {
+    "32": "icon.svg"
+  },
+  "theme": {
+    "properties": {
+      "color_scheme": "dark",
+      "content_color_scheme": "dark"
+    },
+    "colors": {
+      "frame": "#101218",
+      "frame_inactive": "#14161c",
+      "toolbar": "#181b23",
+      "toolbar_text": "#e8eaf0",
+      "toolbar_field": "#0f1116",
+      "toolbar_field_text": "#e8eaf0",
+      "toolbar_field_focus": "#0f1116",
+      "toolbar_field_text_focus": "#ffffff",
+      "toolbar_field_border": "#262a35",
+      "toolbar_field_border_focus": "#1FB0E6",
+      "toolbar_field_highlight": "rgba(31,176,230,.35)",
+      "toolbar_field_highlight_text": "#ffffff",
+      "toolbar_top_separator": "transparent",
+      "toolbar_bottom_separator": "#232733",
+      "toolbar_vertical_separator": "#2a2e3a",
+      "tab_selected": "#232733",
+      "tab_text": "#f2f3f7",
+      "tab_background_text": "#c3c7d2",
+      "tab_line": "#1FB0E6",
+      "tab_loading": "#8B4FC9",
+      "icons": "#d6d9e2",
+      "icons_attention": "#1FB0E6",
+      "button_background_hover": "rgba(255,255,255,.08)",
+      "button_background_active": "rgba(255,255,255,.14)",
+      "bookmark_text": "#e8eaf0",
+      "popup": "#1b1e27",
+      "popup_text": "#e8eaf0",
+      "popup_border": "#2a2e3a",
+      "popup_highlight": "#263040",
+      "popup_highlight_text": "#ffffff",
+      "sidebar": "#14161c",
+      "sidebar_text": "#e8eaf0",
+      "sidebar_border": "#232733",
+      "sidebar_highlight": "#263040",
+      "sidebar_highlight_text": "#ffffff",
+      "ntp_background": "#101218",
+      "ntp_text": "#e8eaf0",
+      "ntp_card_background": "#1b1e27"
+    }
+  }
+}

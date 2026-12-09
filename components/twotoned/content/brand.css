@@ -1,0 +1,84 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/*
+ * TwoToned's signature on its own pages (Settings, the new tab page and the
+ * warning pages): a soft light in each accent color on either side of the
+ * page, as on twotonedstudios.com, and a small footer with the logo.
+ *
+ * The colors and strength come from TwoTonedAccent.sys.mjs, so they follow
+ * Settings › Appearance. The values here are only fallbacks.
+ */
+
+:root {
+  --glow-left: var(--twotoned-glow-left, #1fb0e6);
+  --glow-right: var(--twotoned-glow-right, #8b4fc9);
+  --glow-strength: var(--twotoned-glow, 1);
+  --glow-scale: 1;
+}
+
+/* Fainter on a light background. */
+@media (prefers-color-scheme: light) {
+  :root {
+    --glow-scale: 0.6;
+  }
+}
+
+body:not([no-glow])::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      60% 90% at 0% 40%,
+      color-mix(in srgb, var(--glow-left) calc(13% * var(--glow-strength) * var(--glow-scale)), transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      60% 90% at 100% 60%,
+      color-mix(in srgb, var(--glow-right) calc(16% * var(--glow-strength) * var(--glow-scale)), transparent),
+      transparent 70%
+    );
+}
+
+@media (max-width: 760px) {
+  body:not([no-glow])::before {
+    background:
+      radial-gradient(
+        90% 60% at 0% 20%,
+        color-mix(in srgb, var(--glow-left) calc(12% * var(--glow-strength) * var(--glow-scale)), transparent),
+        transparent 70%
+      ),
+      radial-gradient(
+        90% 60% at 100% 80%,
+        color-mix(in srgb, var(--glow-right) calc(14% * var(--glow-strength) * var(--glow-scale)), transparent),
+        transparent 70%
+      );
+  }
+}
+
+.twotoned-signature {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 48px auto 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--subtle, GrayText);
+  opacity: 0.75;
+  user-select: none;
+}
+
+.twotoned-signature[hidden] {
+  display: none;
+}
+
+.twotoned-signature img {
+  width: 24px;
+  height: 24px;
+}

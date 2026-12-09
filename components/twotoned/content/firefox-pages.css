@@ -1,0 +1,74 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/*
+ * Firefox's own pages in TwoToned's colors: Settings, Add-ons, Passwords,
+ * Downloads, error pages, the Library window and Firefox's dialogs.
+ *
+ * Loaded as a user stylesheet by TwoTonedAccent.sys.mjs, limited to about:
+ * pages and those chrome documents, so websites never see it. Firefox's pages
+ * share a set of design tokens; setting them here recolors every page,
+ * including the parts inside web components (custom properties inherit into
+ * shadow DOM). The accent itself comes from TwoTonedAccent's own sheet.
+ *
+ * Firefox's fox illustrations are swapped for TwoToned's logo at build time
+ * (scripts/prepare.sh), since most of them sit in shadow DOM.
+ */
+
+@-moz-document url-prefix("about:"),
+  url-prefix("chrome://browser/content/places/"),
+  url-prefix("chrome://browser/content/preferences/"),
+  url-prefix("chrome://browser/content/pageinfo/"),
+  url-prefix("chrome://browser/content/sanitize"),
+  url-prefix("chrome://browser/content/downloads/"),
+  url-prefix("chrome://mozapps/content/") {
+  @media not (forced-colors) {
+    :root {
+      --background-color-canvas: light-dark(#f7f8fa, #101218) !important;
+      --background-color-box: light-dark(#ffffff, #181b23) !important;
+      --border-color-card: light-dark(#dfe2e8, #262a35) !important;
+      --border-color-deemphasized: light-dark(#e6e8ed, #232733) !important;
+      --border-color: light-dark(#c9cdd6, #343946) !important;
+      --text-color: light-dark(#1a1d26, #e8eaf0) !important;
+      --in-content-page-background: light-dark(#f7f8fa, #101218) !important;
+      --in-content-box-background: light-dark(#ffffff, #181b23) !important;
+      --in-content-box-border-color: light-dark(#dfe2e8, #262a35) !important;
+      --table-row-background-color: light-dark(#ffffff, #181b23) !important;
+      --table-row-background-color-alternate: light-dark(#f2f3f6, #1d2029) !important;
+      --border-radius-large: 12px !important;
+    }
+  }
+}
+
+/* Firefox Settings: no Firefox Labs page (also off by a pref, which Firefox
+   doesn't always honor), and no "managed by your organization" notice: the
+   policies are TwoToned's own privacy defaults, listed in about:policies. */
+@-moz-document url-prefix("about:preferences"), url-prefix("about:settings") {
+  #category-experimental,
+  #policies-container-content {
+    display: none !important;
+  }
+}
+
+/* TwoToned's signature under Firefox's error pages, like TwoToned's own warning pages. */
+@-moz-document url-prefix("about:neterror"),
+  url-prefix("about:certerror"),
+  url-prefix("about:httpsonlyerror"),
+  url-prefix("about:blocked"),
+  url-prefix("about:tabcrashed") {
+  body::after {
+    content: "TwoToned Browser";
+    display: block;
+    width: max-content;
+    margin: 48px auto 32px;
+    padding-top: 30px;
+    background: url("chrome://browser/content/twotoned/logo.svg") top center / 24px 24px no-repeat;
+    font: message-box;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-align: center;
+    opacity: 0.6;
+  }
+}

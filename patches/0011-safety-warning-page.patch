@@ -1,0 +1,24 @@
+--- a/browser/components/about/AboutRedirector.cpp
++++ b/browser/components/about/AboutRedirector.cpp
+@@ -133,6 +133,11 @@
+     // TwoToned: settings for TwoToned's own features
+     {"twotoned", "chrome://browser/content/twotoned/settings.html",
+      nsIAboutModule::ALLOW_SCRIPT | nsIAboutModule::IS_SECURE_CHROME_UI},
++    // TwoToned: shown instead of a page on a dangerous site (TwoTonedSafety).
++    // Not linkable, so web pages can't open it.
++    {"twotoned-warning", "chrome://browser/content/twotoned/warning.html",
++     nsIAboutModule::ALLOW_SCRIPT | nsIAboutModule::IS_SECURE_CHROME_UI |
++         nsIAboutModule::HIDE_FROM_ABOUTABOUT},
+     {"sessionrestore", "chrome://browser/content/aboutSessionRestore.xhtml",
+      nsIAboutModule::ALLOW_SCRIPT | nsIAboutModule::HIDE_FROM_ABOUTABOUT |
+          nsIAboutModule::IS_SECURE_CHROME_UI},
+--- a/browser/components/about/components.conf
++++ b/browser/components/about/components.conf
+@@ -32,6 +32,7 @@
+     'smartwindowtasks',
+     'tabcrashed',
+     'twotoned',
++    'twotoned-warning',
+     'unloads',
+     'welcome',
+     'welcomeback',

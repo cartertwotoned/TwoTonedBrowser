@@ -1,0 +1,89 @@
+--- a/browser/components/tabbrowser/Tabbrowser.sys.mjs
++++ b/browser/components/tabbrowser/Tabbrowser.sys.mjs
+@@ -3205,6 +3205,11 @@
+ 
+     if (userContextId) {
+       b.setAttribute("usercontextid", userContextId);
++      // TwoToned: burner tabs (containers 0x70000000 to 0x7effffff, see
++      // TwoTonedBurner.sys.mjs) and everything opened from them keep no history.
++      if (userContextId >= 0x70000000 && userContextId < 0x7f000000) {
++        b.setAttribute("disableglobalhistory", "true");
++      }
+     }
+ 
+     if (remoteType) {
+--- a/browser/components/sessionstore/SessionStore.sys.mjs
++++ b/browser/components/sessionstore/SessionStore.sys.mjs
+@@ -3285,6 +3285,10 @@
+       return;
+     }
+     if (aTab == aWindow.FirefoxViewHandler.tab) {
++      return;
++    }
++    // TwoToned: closed burner tabs can't be reopened.
++    if (aTab.userContextId >= 0x70000000 && aTab.userContextId < 0x7f000000) {
+       return;
+     }
+ 
+@@ -6072,6 +6076,10 @@
+     // update the internal state data for this window
+     for (let tab of tabs) {
+       if (tab == aWindow.FirefoxViewHandler.tab) {
++        continue;
++      }
++      // TwoToned: burner tabs are never saved (see TwoTonedBurner.sys.mjs).
++      if (tab.userContextId >= 0x70000000 && tab.userContextId < 0x7f000000) {
+         continue;
+       }
+       let tabData = lazy.TabState.collect(tab, TAB_CUSTOM_VALUES.get(tab));
+@@ -6091,6 +6099,10 @@
+       winData.splitViews.push(splitViewData);
+     }
+     let selectedIndex = tabbrowser.tabbox.selectedIndex + 1;
++    // TwoToned: with burner tabs left out, point at the selected saved tab.
++    if (tabsData.length != tabs.length) {
++      selectedIndex = tabsData.indexOf(tabMap.get(tabbrowser.selectedTab)) + 1 || 1;
++    }
+     // We don't store the Firefox View tab in Session Store, so if it was the last selected "tab" when
+     // a window is closed, point to the first item in the tab strip instead (it will never be the Firefox View tab,
+     // since it's only inserted into the tab strip after it's selected).
+--- a/browser/components/urlbar/UrlbarParentController.sys.mjs
++++ b/browser/components/urlbar/UrlbarParentController.sys.mjs
+@@ -644,7 +644,10 @@
+     let engine = lazy.SearchService.getEngineById(engineId);
+     if (engine) {
+       lazy.UrlbarUtils.addToFormHistory(
+-        this.isPrivate || opensInPrivateWindow,
++        this.isPrivate ||
++          opensInPrivateWindow ||
++          // TwoToned: burner tabs keep no history (patches/0008).
++          browser?.getAttribute("disableglobalhistory") == "true",
+         query,
+         engine.name
+       ).catch(console.error);
+--- a/toolkit/components/satchel/FormHistoryChild.sys.mjs
++++ b/toolkit/components/satchel/FormHistoryChild.sys.mjs
+@@ -73,7 +73,9 @@
+   #onDOMFormBeforeSubmit(form) {
+     if (
+       !lazy.gEnabled ||
+-      lazy.PrivateBrowsingUtils.isContentWindowPrivate(form.documentGlobal)
++      lazy.PrivateBrowsingUtils.isContentWindowPrivate(form.documentGlobal) ||
++      // TwoToned: nor do tabs that keep no history, such as burner tabs.
++      this.browsingContext?.top?.useGlobalHistory === false
+     ) {
+       return;
+     }
+--- a/browser/modules/URILoadingHelper.sys.mjs
++++ b/browser/modules/URILoadingHelper.sys.mjs
+@@ -908,6 +908,10 @@
+     for (let win of lazy.BrowserWindowTracker.orderedWindows) {
+       for (let tab of win.gBrowser.visibleTabs) {
+         let { userContextId } = tab;
++        // TwoToned: never open outside links in a burner tab's container.
++        if (userContextId >= 0x70000000 && userContextId < 0x7f000000) {
++          continue;
++        }
+         let currentURIHost = null;
+         try {
+           currentURIHost = tab.linkedBrowser.currentURI.host;

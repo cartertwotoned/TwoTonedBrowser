@@ -1,0 +1,40 @@
+--- a/browser/themes/BuiltInThemeConfig.sys.mjs
++++ b/browser/themes/BuiltInThemeConfig.sys.mjs
+@@ -22,6 +22,20 @@
+  */
+ export const BuiltInThemeConfig = new Map([
+   [
++    "twotoned-dark@twotoned.com",
++    {
++      version: "1.0.0",
++      path: "resource://builtin-themes/twotoned-dark/",
++    },
++  ],
++  [
++    "twotoned-light@twotoned.com",
++    {
++      version: "1.0.0",
++      path: "resource://builtin-themes/twotoned-light/",
++    },
++  ],
++  [
+     "firefox-compact-light@mozilla.org",
+     {
+       version: "1.3.4",
+--- a/browser/themes/addons/jar.mn
++++ b/browser/themes/addons/jar.mn
+@@ -5,6 +5,14 @@
+ browser.jar:
+ %  resource builtin-themes %content/builtin-themes/
+ 
++  content/builtin-themes/twotoned-dark/preview.svg      (twotoned-dark/preview.svg)
++  content/builtin-themes/twotoned-dark/icon.svg         (twotoned-dark/icon.svg)
++  content/builtin-themes/twotoned-dark/manifest.json    (twotoned-dark/manifest.json)
++
++  content/builtin-themes/twotoned-light/preview.svg      (twotoned-light/preview.svg)
++  content/builtin-themes/twotoned-light/icon.svg         (twotoned-light/icon.svg)
++  content/builtin-themes/twotoned-light/manifest.json    (twotoned-light/manifest.json)
++
+   content/builtin-themes/alpenglow                 (alpenglow/*.svg)
+   content/builtin-themes/alpenglow/manifest.json   (alpenglow/manifest.json)
+ 

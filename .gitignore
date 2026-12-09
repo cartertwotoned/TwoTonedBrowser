@@ -1,0 +1,19 @@
+# Local, private
+CLAUDE.local.md
+.claude/
+.DS_Store
+*.local.*
+
+# Original full-size logo (a small copy lives in branding/source)
+TwoTonedNewLogoTransparent.png
+
+# Build output and downloads
+/build/
+/dist/
+*.dmg
+*.exe
+*.zip
+*.tar.xz
+*.xpi
+__pycache__/
+.venv/

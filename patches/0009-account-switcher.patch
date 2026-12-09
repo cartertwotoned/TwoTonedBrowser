@@ -1,0 +1,38 @@
+--- a/toolkit/components/contextualidentity/ContextualIdentityService.sys.mjs
++++ b/toolkit/components/contextualidentity/ContextualIdentityService.sys.mjs
+@@ -691,6 +691,21 @@
+       }
+     } catch (e) {}
+ 
++    // TwoToned: per-site accounts. A tab outside any container opens a site in
++    // the account last used for it (browser/components/twotoned/TwoTonedAccounts.sys.mjs).
++    try {
++      let { TwoTonedAccounts } = ChromeUtils.importESModule(
++        "resource:///modules/twotoned/TwoTonedAccounts.sys.mjs"
++      );
++      let account = TwoTonedAccounts.containerForNavigation(
++        uri,
++        baselineUserContextId
++      );
++      if (account != null) {
++        return account;
++      }
++    } catch (e) {}
++
+     let result = this.getSiteAssociation(host);
+     if (result) {
+       return result;
+--- a/browser/modules/URILoadingHelper.sys.mjs
++++ b/browser/modules/URILoadingHelper.sys.mjs
+@@ -912,6 +912,11 @@
+         if (userContextId >= 0x70000000 && userContextId < 0x7f000000) {
+           continue;
+         }
++        // TwoToned: nor in a per-site account's. Outside links use the account
++        // last used for the site (TwoTonedAccounts.containerForNavigation).
++        if (userContextId >= 0x7f000000 && userContextId < 0x7fff0000) {
++          continue;
++        }
+         let currentURIHost = null;
+         try {
+           currentURIHost = tab.linkedBrowser.currentURI.host;

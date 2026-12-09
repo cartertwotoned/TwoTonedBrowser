@@ -1,0 +1,90 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* A cleaner Firefox (TwoTonedUI.sys.mjs). */
+
+/* The hamburger menu: its items are in the TwoToned menu. */
+#PanelUI-button {
+  display: none !important;
+}
+
+/* The TwoToned menu's zoom row (styled like Firefox's own). */
+#twotoned-zoom-row > .toolbarbutton-text {
+  flex: 1;
+}
+#twotoned-zoom-row > .subviewbutton {
+  padding: 0 4px;
+  margin: 0;
+}
+#twotoned-zoom-reduce {
+  list-style-image: url("chrome://global/skin/icons/minus.svg");
+}
+#twotoned-zoom-enlarge {
+  list-style-image: url("chrome://global/skin/icons/plus.svg");
+}
+#twotoned-zoom-reduce,
+#twotoned-zoom-enlarge {
+  > .toolbarbutton-icon {
+    -moz-context-properties: fill, stroke;
+    color: var(--button-text-color);
+    fill: currentColor;
+    stroke: var(--button-background-color);
+    border-radius: var(--border-radius-circle);
+    padding: 0;
+  }
+  &:not([disabled]):hover > .toolbarbutton-icon {
+    stroke: var(--button-background-color-hover);
+  }
+}
+#twotoned-zoom-reset > .toolbarbutton-text {
+  min-width: 3.5em;
+  text-align: center;
+  border-radius: var(--border-radius-xsmall);
+}
+#twotoned-zoom-reset:not([disabled]):hover > .toolbarbutton-text,
+#twotoned-fullscreen:not([disabled]):hover > .toolbarbutton-icon {
+  background-color: var(--button-background-color-hover);
+}
+#twotoned-fullscreen {
+  list-style-image: url("chrome://browser/skin/fullscreen.svg");
+  > .toolbarbutton-icon {
+    -moz-context-properties: fill;
+    fill: currentColor;
+    padding: 1px;
+    border-radius: var(--border-radius-xsmall);
+    background-color: var(--button-background-color);
+  }
+}
+
+/* What a shortcut just did (TwoTonedUI.toast). */
+#twotoned-toast {
+  position: fixed;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10000;
+  padding: 8px 16px;
+  border-radius: 10px;
+  background: light-dark(#ffffff, #2b2a33);
+  color: light-dark(#15141a, #fbfbfe);
+  border: 1px solid var(--twotoned-accent, #4f8cff);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+  font: message-box;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+#twotoned-toast[hidden-out] {
+  opacity: 0;
+}
+
+/* Blank and loading tabs in TwoToned's page color, not Firefox's gray
+   (Firefox only takes it from the theme when its own new tab page is on). */
+:root {
+  --tabpanel-background-color: #f7f8fa !important;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --tabpanel-background-color: #101218 !important;
+  }
+}

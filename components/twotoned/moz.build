@@ -1,0 +1,48 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+# TwoToned Browser's own features. Copied into browser/components/twotoned
+# by scripts/prepare.sh.
+
+EXTRA_JS_MODULES.twotoned += [
+    "TwoTonedAccent.sys.mjs",
+    "TwoTonedAccounts.sys.mjs",
+    "TwoTonedBurner.sys.mjs",
+    "TwoTonedCalc.sys.mjs",
+    "TwoTonedClaude.sys.mjs",
+    "TwoTonedClaudeSites.sys.mjs",
+    "TwoTonedDark.sys.mjs",
+    "TwoTonedData.sys.mjs",
+    "TwoTonedDomainAge.sys.mjs",
+    "TwoTonedDownloads.sys.mjs",
+    "TwoTonedLock.sys.mjs",
+    "TwoTonedLookalike.sys.mjs",
+    "TwoTonedNewTab.sys.mjs",
+    "TwoTonedNotes.sys.mjs",
+    "TwoTonedPermissions.sys.mjs",
+    "TwoTonedPopOut.sys.mjs",
+    "TwoTonedSafety.sys.mjs",
+    "TwoTonedSafetyWorker.js",
+    "TwoTonedShortcuts.sys.mjs",
+    "TwoTonedSiteCheck.sys.mjs",
+    "TwoTonedSiteMenu.sys.mjs",
+    "TwoTonedSites.sys.mjs",
+    "TwoTonedSpotlight.sys.mjs",
+    "TwoTonedStartup.sys.mjs",
+    "TwoTonedSync.sys.mjs",
+    "TwoTonedTabSleep.sys.mjs",
+    "TwoTonedUI.sys.mjs",
+    "TwoTonedUpdater.sys.mjs",
+]
+
+EXTRA_JS_MODULES.twotoned.actors += [
+    "actors/TwoTonedClaudeChild.sys.mjs",
+    "actors/TwoTonedClaudeParent.sys.mjs",
+    "actors/TwoTonedClipboardChild.sys.mjs",
+    "actors/TwoTonedClipboardParent.sys.mjs",
+    "actors/TwoTonedDarkChild.sys.mjs",
+    "actors/TwoTonedDarkParent.sys.mjs",
+]
+
+JAR_MANIFESTS += ["jar.mn"]

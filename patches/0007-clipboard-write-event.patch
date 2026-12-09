@@ -1,0 +1,38 @@
+--- a/dom/base/Document.cpp
++++ b/dom/base/Document.cpp
+@@ -6104,6 +6104,12 @@
+       nsresult rv = docShell->DoCommand(commandData.mXULCommandName);
+       if (rv == NS_SUCCESS_DOM_NO_OPERATION) {
+         return false;
++      }
++      if (NS_SUCCEEDED(rv)) {
++        // TwoToned: a page copied or cut by script (clipboard alerts).
++        (new AsyncEventDispatcher(this, u"TwoTonedClipboardWrite"_ns,
++                                  CanBubble::eYes, ChromeOnlyDispatch::eYes))
++            ->PostDOMEvent();
+       }
+       return NS_SUCCEEDED(rv);
+     }
+--- a/dom/events/Clipboard.cpp
++++ b/dom/events/Clipboard.cpp
+@@ -9,6 +9,7 @@
+ #include "imgIContainer.h"
+ #include "imgITools.h"
+ #include "mozilla/AbstractThread.h"
++#include "mozilla/AsyncEventDispatcher.h"
+ #include "mozilla/BasePrincipal.h"
+ #include "mozilla/RefPtr.h"
+ #include "mozilla/Result.h"
+@@ -962,6 +963,12 @@
+ 
+   nsString sourceURL = nsCopySupport::GetDocumentSourceURL(*doc);
+ 
++  // TwoToned: let the browser know a page is writing to the clipboard, so it
++  // can tell the user (clipboard alerts). Only chrome code receives this.
++  (new AsyncEventDispatcher(doc, u"TwoTonedClipboardWrite"_ns, CanBubble::eYes,
++                            ChromeOnlyDispatch::eYes))
++      ->PostDOMEvent();
++
+   GetClipboardNativeItem(aData[0])->Then(
+       GetMainThreadSerialEventTarget(), __func__,
+       [owner, request, context, sourceURL,

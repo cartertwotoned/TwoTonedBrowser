@@ -1,0 +1,126 @@
+# Builds TwoToned and publishes a GitHub release with a signed update feed.
+# Runs when VERSION changes on main (for example after merging a Firefox update
+# pull request from firefox-update.yml), or by hand from the Actions tab.
+#
+# Needs the repository secret TWOTONED_UPDATE_KEY: the base64 Ed25519 private
+# key whose public half is in components/twotoned/TwoTonedUpdater.sys.mjs.
+# Windows builds run only when the repository variable BUILD_WINDOWS is "true".
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: [VERSION]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  macos:
+    runs-on: macos-15 # Apple Silicon
+    timeout-minutes: 360
+    env:
+      TT_WORK: ${{ github.workspace }}/../build
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space
+        run: |
+          sudo rm -rf /Applications/Xcode_1[0-5]*.app /Users/runner/Library/Android || true
+          df -h .
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch Firefox source
+        run: bash scripts/fetch-source.sh
+      - name: Apply TwoToned
+        run: bash scripts/prepare.sh
+      - name: Build
+        run: PYTHON=python3 bash scripts/build.sh
+      - name: Collect
+        run: |
+          mkdir -p out
+          cp "$TT_WORK"/dist/*.dmg "out/TwoToned-$(cat VERSION)-macos-arm64.dmg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-arm64
+          path: out/*.dmg
+          if-no-files-found: error
+
+  windows:
+    if: vars.BUILD_WINDOWS == 'true'
+    runs-on: windows-2022
+    timeout-minutes: 360
+    defaults:
+      run:
+        # MozillaBuild's bash, not Git's: Firefox's build expects it.
+        shell: C:\mozilla-build\msys2\usr\bin\bash.exe --noprofile --norc -eo pipefail {0}
+    env:
+      TT_TARGET: windows-x64
+      TT_WORK: C:/build
+      MOZILLABUILD: C:\mozilla-build
+    steps:
+      # Firefox builds on Windows need MozillaBuild (its shell, Python and
+      # tools). The build downloads the compilers, Windows SDK and NSIS itself.
+      - name: Install MozillaBuild
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://ftp.mozilla.org/pub/mozilla/libraries/win32/MozillaBuildSetup-Latest.exe -OutFile "$env:RUNNER_TEMP\mozillabuild.exe"
+          Start-Process "$env:RUNNER_TEMP\mozillabuild.exe" -ArgumentList '/S' -Wait
+          "C:\mozilla-build\bin" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+          "C:\mozilla-build\python3" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+          "C:\mozilla-build\msys2\usr\bin" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+      - uses: actions/checkout@v4
+      - name: Fetch Firefox source
+        run: bash scripts/fetch-source.sh
+      - name: Apply TwoToned
+        run: bash scripts/prepare.sh
+      - name: Build
+        run: PYTHON=python3 bash scripts/build.sh
+      - name: Collect
+        run: |
+          mkdir -p out
+          cp "$TT_WORK"/dist/*.installer.exe "out/TwoToned-$(cat VERSION)-windows-x64-setup.exe"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64
+          path: out/*.exe
+          if-no-files-found: error
+
+  publish:
+    needs: [macos, windows]
+    if: always() && needs.macos.result == 'success' && needs.windows.result != 'failure'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Sign the update feed
+        env:
+          TWOTONED_UPDATE_KEY: ${{ secrets.TWOTONED_UPDATE_KEY }}
+        run: |
+          pip install cryptography
+          args=(--out out)
+          for f in out/*-macos-arm64.dmg; do args+=(--asset "macos-arm64=$f"); done
+          for f in out/*-windows-x64-setup.exe; do [ -e "$f" ] && args+=(--asset "windows-x64=$f"); done
+          python scripts/sign-update.py "${args[@]}"
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="$(cat VERSION)"
+          gh release create "v$v" out/* \
+            --target "$GITHUB_SHA" \
+            --title "TwoToned $v" \
+            --notes "TwoToned $v, built on Firefox $(cat firefox-version.txt), for Macs with Apple Silicon. The app is unsigned: see the README for how to open it the first time.$(compgen -G 'out/*-windows-x64-setup.exe' >/dev/null && printf '\n\nThe Windows installer is experimental and not supported yet.')"

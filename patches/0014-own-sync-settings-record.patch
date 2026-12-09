@@ -1,0 +1,14 @@
+--- a/services/sync/modules/engines/prefs.sys.mjs
++++ b/services/sync/modules/engines/prefs.sys.mjs
+@@ -37,8 +37,10 @@
+ 
+ const lazy = {};
+ 
++// TwoToned: its own settings record, so TwoToned and Firefox on the same
++// account never change each other's settings (TwoToned keeps Firefox's app ID).
+ ChromeUtils.defineLazyGetter(lazy, "PREFS_GUID", () =>
+-  CommonUtils.encodeBase64URL(Services.appinfo.ID)
++  CommonUtils.encodeBase64URL("TwoToned:" + Services.appinfo.ID)
+ );
+ 
+ ChromeUtils.defineESModuleGetters(lazy, {

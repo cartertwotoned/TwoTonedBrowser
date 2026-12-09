@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src chrome: resource:; img-src chrome: data:; style-src chrome:; object-src 'none'"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <title>TwoToned Settings</title>
+    <link rel="icon" href="chrome://browser/content/twotoned/logo.svg" />
+    <link rel="stylesheet" href="chrome://browser/content/twotoned/settings.css" />
+    <link rel="stylesheet" href="chrome://browser/content/twotoned/brand.css" />
+    <script type="module" src="chrome://browser/content/twotoned/settings.mjs"></script>
+  </head>
+  <body>
+    <header class="page-header">
+      <img src="chrome://browser/content/twotoned/logo.svg" alt="" width="40" height="40" />
+      <div>
+        <h1>TwoToned Settings</h1>
+        <p class="subtle">Settings for TwoToned's own features. Everything else is in
+          <a href="about:preferences" id="firefox-settings-link">browser settings</a>.</p>
+      </div>
+    </header>
+
+    <main>
+      <section id="appearance" aria-labelledby="appearance-heading">
+        <h2 id="appearance-heading">Appearance</h2>
+
+        <div class="row">
+          <div class="label">
+            <span class="title" id="mode-label">Mode</span>
+            <span class="subtle">Websites follow this too, when they support it.</span>
+          </div>
+          <div class="segmented" role="radiogroup" aria-labelledby="mode-label">
+            <button type="button" role="radio" data-mode="dark">Dark</button>
+            <button type="button" role="radio" data-mode="light">Light</button>
+          </div>
+        </div>
+
+        <div class="row column">
+          <div class="label">
+            <span class="title" id="accent-label">Accent color</span>
+            <span class="subtle">Used for the address bar, selected tab, buttons and highlights.</span>
+          </div>
+          <div class="swatches" id="accent-swatches" role="radiogroup" aria-labelledby="accent-label"></div>
+        </div>
+
+        <div class="row">
+          <div class="label">
+            <label class="title" for="two-tone">Two-tone highlight</label>
+            <span class="subtle">Blend a second color into the selected tab, like the TwoToned logo.</span>
+          </div>
+          <input type="checkbox" class="switch" id="two-tone" />
+        </div>
+
+        <div class="row column" id="secondary-row">
+          <div class="label">
+            <span class="title" id="secondary-label">Second color</span>
+          </div>
+          <div class="swatches" id="secondary-swatches" role="radiogroup" aria-labelledby="secondary-label"></div>
+        </div>
+
+        <div class="row">
+          <div class="label">
+            <label class="title" for="glow">Glow</label>
+            <span class="subtle">A soft light in your colors on each side of TwoToned's own pages, like this one.</span>
+          </div>
+          <select class="select" id="glow"><option value="subtle">Subtle</option><option value="strong">Strong</option><option value="off">Off</option></select>
+        </div>
+
+        <div class="row">
+          <div class="label">
+            <label class="title" for="force-dark">Dark websites</label>
+            <span class="subtle">In dark mode, sites with their own dark mode use it, and TwoToned darkens the rest.
+              Turn it off for one site from the TwoToned menu.</span>
+          </div>
+          <input type="checkbox" class="switch" id="force-dark" />
+        </div>
+
+        <div class="row dark-levels">
+          <div class="label">
+            <label class="title" for="dark-brightness">Darkened page brightness</label>
+            <span class="subtle">For pages TwoToned darkens. Sites with their own dark mode aren't changed.</span>
+          </div>
+          <div class="range-row">
+            <input type="range" class="range" id="dark-brightness" min="50" max="150" step="5" />
+            <output id="dark-brightness-value" for="dark-brightness"></output>
+          </div>
+        </div>
+
+        <div class="row dark-levels">
+          <div class="label">
+            <label class="title" for="dark-contrast">Darkened page contrast</label>
+          </div>
+          <div class="range-row">
+            <input type="range" class="range" id="dark-contrast" min="50" max="150" step="5" />
+            <output id="dark-contrast-value" for="dark-contrast"></output>
+          </div>
+        </div>
+
+        <div class="row dark-levels">
+          <div class="label">
+            <label class="title" for="dark-dim-media">Dim photos and videos</label>
+            <span class="subtle">Makes pictures on darkened pages a little darker, so they don't glare.</span>
+          </div>
+          <input type="checkbox" class="switch" id="dark-dim-media" />
+        </div>
+
+        <div class="preview" aria-hidden="true">
+          <div class="preview-tab"><span class="dot"></span>Selected tab</div>
+          <div class="preview-field">Search or enter address</div>
+          <button type="button" class="preview-button" tabindex="-1">Button</button>
+        </div>
+      </section>
+
+      <section id="newtab" aria-labelledby="newtab-heading">
+        <h2 id="newtab-heading">New tab</h2>
+        <div class="row">
+          <div class="label">
+            <label class="title" for="newtab-enabled">TwoToned new tab page</label>
+            <span class="subtle">When this is off, new tabs open a blank page.</span>
+          </div>
+          <input type="checkbox" class="switch" id="newtab-enabled" />
+        </div>
+        <div class="row newtab-option">
+          <div class="label">
+            <label class="title" for="newtab-background">Background</label>
+          </div>
+          <select class="select" id="newtab-background"><option value="plain">Plain (black, or white in light mode)</option><option value="accent">Your accent color</option><option value="image">An image</option></select>
+        </div>
+        <div class="row newtab-option" id="newtab-image-row">
+          <div class="label">
+            <span class="title">Image</span>
+            <span class="subtle" id="newtab-image-status"></span>
+          </div>
+          <div class="shortcut-actions">
+            <button type="button" class="button" id="newtab-image-choose">Choose image…</button>
+            <button type="button" class="button" id="newtab-image-remove">Remove</button>
+          </div>
+        </div>
+        <div class="row newtab-option" id="newtab-dim-row">
+          <div class="label">
+            <label class="title" for="newtab-dim">Darken the image</label>
+            <span class="subtle">Keeps the search field and shortcuts easy to read.</span>
+          </div>
+          <div class="range-row">
+            <input type="range" class="range" id="newtab-dim" min="0" max="80" step="5" />
+            <output id="newtab-dim-value" for="newtab-dim"></output>
+          </div>
+        </div>
+        <div class="row newtab-option">
+          <div class="label">
+            <label class="title" for="newtab-search">Search field</label>
+            <span class="subtle">Opens the search box.</span>
+          </div>
+          <input type="checkbox" class="switch" id="newtab-search" />
+        </div>
+        <div class="row newtab-option">
+          <div class="label">
+            <label class="title" for="newtab-shortcuts">Shortcuts</label>
+            <span class="subtle">Most visited sites come from your history on this device.</span>
+          </div>
+          <select class="select" id="newtab-shortcuts"><option value="mixed">Yours, then most visited</option><option value="own">Only yours</option><option value="off">Off</option></select>
+        </div>
+        <div class="row newtab-option" id="newtab-blocked-row">
+          <div class="label">
+            <span class="title">Sites you removed</span>
+            <span class="subtle" id="newtab-blocked-status"></span>
+          </div>
+          <button type="button" class="button" id="newtab-unblock">Show them again</button>
+        </div>
+        <div class="row newtab-option">
+          <div class="label">
+            <label class="title" for="newtab-footer">TwoToned footer</label>
+            <span class="subtle">The small logo at the bottom of the page.</span>
+          </div>
+          <select class="select" id="newtab-footer"><option value="noimage">Not over my image</option><option value="always">Always</option><option value="never">Off</option></select>
+        </div>
+      </section>
+
+      <section id="tabs" aria-labelledby="tabs-heading">
+        <h2 id="tabs-heading">Tabs</h2>
+        <div class="row">
+          <div class="label">
+            <span class="title" id="tabs-label">Tab layout</span>
+            <span class="subtle">Vertical tabs sit in the sidebar; horizontal tabs sit above the address bar.</span>
+          </div>
+          <div class="segmented" role="radiogroup" aria-labelledby="tabs-label">
+            <button type="button" role="radio" data-tabs="vertical">Vertical</button>
+            <button type="button" role="radio" data-tabs="horizontal">Horizontal</button>
+          </div>
+        </div>
+
+        <div class="row column">
+          <div class="label">
+            <span class="title" id="burner-color-label">Burner tab color</span>
+            <span class="subtle">The dashed outline and label on burner tabs. Matches your second color unless you pick one.</span>
+          </div>
+          <div class="swatches" id="burner-swatches" role="radiogroup" aria-labelledby="burner-color-label"></div>
+        </div>
+
+        <div class="row">
+          <div class="label">
+            <label class="title" for="burner-new-tabs">Open new tabs as burners</label>
+            <span class="subtle">New tabs from the + button, <span class="accel-name">Cmd</span>+T and the search box
+              are burners: nothing they do is kept. Links still open normally.</span>
+          </div>
+          <input type="checkbox" class="switch" id="burner-new-tabs" />
+        </div>
+
+        <div class="row">
+          <div class="label">
+            <label class="title" for="sleep-after">Sleeping tabs</label>
+            <span class="subtle">Tabs you haven't used for a while are unloaded to free memory, and load again when
+              you go back to them. Tabs playing sound, in a pop-out, using the camera or microphone, or with
+              unsaved changes stay awake.</span>
+          </div>
+          <select class="select" id="sleep-after">
+            <option value="0">Never</option>
+            <option value="15">After 15 minutes</option>
+            <option value="30">After 30 minutes</option>
+            <option value="60">After 1 hour</option>
+            <option value="180">After 3 hours</option>
+            <option value="720">After 12 hours</option>
+            <option value="1440">After 1 day</option>
+          </select>
+        </div>
+        <div class="row sleep-option">
+          <div class="label">
+            <label class="title" for="sleep-pinned">Pinned tabs sleep too</label>
+            <span class="subtle">Off keeps pinned tabs, like mail or chat, always loaded.</span>
+          </div>
+          <input type="checkbox" class="switch" id="sleep-pinned" />
+        </div>
+        <div class="row sleep-option">
+          <div class="label">
+            <label class="title" for="sleep-fade">Fade sleeping tabs</label>
+            <span class="subtle">Sleeping tabs show a faded icon.</span>
+          </div>
+          <input type="checkbox" class="switch" id="sleep-fade" />
+        </div>
+        <div class="row column sleep-option">
+          <div class="label">
+            <span class="title">Sites kept awake</span>
+            <span class="subtle">Their tabs never sleep. Add one with Keep awake in the TwoToned menu on the site.</span>
+          </div>
+          <ul class="site-list" id="awake-list" data-empty="None."></ul>
+        </div>
+        <div class="row">
+          <div class="label">
+            <span class="title">Put other tabs to sleep now</span>
+            <span class="subtle" id="sleep-status">Every tab in this window except this one, by the same rules.</span>
+          </div>
+          <button type="button" class="button" id="sleep-now">Sleep now</button>
+        </div>
+      </section>
+
+      <section id="video" aria-labelledby="video-heading">
+        <h2 id="video-heading">Video pop-out</h2>
+        <p class="section-intro">Pop a video out into a small window that stays on top while you use other tabs and
+          apps. Use Pop out video in the TwoToned menu or the search box, or set a shortcut in Shortcuts.</p>
+        <div class="row">
+          <div class="label">
+            <label class="title" for="popout-switch">Pop out when you switch tabs</label>
+            <span class="subtle">A playing video pops out when you leave its tab, and goes back when you return.</span>
+          </div>
+          <input type="checkbox" class="switch" id="popout-switch" />
+        </div>
+        <div class="row">
+          <div class="label">
+            <label class="title" for="popout-button">Pop-out button on videos</label>
+            <span class="subtle">Shown when you point at a video.</span>
+          </div>
+          <input type="checkbox" class="switch" id="popout-button" />
+        </div>
+        <div class="row">
+          <div class="label">
+            <label class="title" for="popout-urlbar">Button in the address bar</label>
+            <span class="subtle">Shown when the page has a video.</span>
+          </div>
+          <input type="checkbox" class="switch" id="popout-urlbar" />
+        </div>
+        <div class="row">
+          <div class="label">
+            <label class="title" for="popout-subtitles">Subtitles in the pop-out</label>
+            <span class="subtle">On sites that support it.</span>
+          </div>
+          <input type="checkbox" class="switch" id="popout-subtitles" />
+        </div>
+      </section>
+
+      <section id="search" aria-labelledby="search-heading">
+        <h2 id="search-heading">Search box</h2>
+        <div class="row">
+          <div class="label">
+            <span class="title" id="search-shortcut-label">Shortcut</span>
+            <span class="subtle">One box to go to an address, switch to an open tab, find bookmarks, history
+              and notes, run actions, do sums and conversions, or search the web.
+              <span id="search-shortcut-note"></span></span>
+          </div>
+          <div class="segmented" role="radiogroup" aria-labelledby="search-shortcut-label">
+            <button type="button" role="radio" data-searchkey="k" id="search-key-k">Cmd+K</button>
+            <button type="button" role="radio" data-searchkey="t" id="search-key-t">Replace Cmd+T</button>
+            <button type="button" role="radio" data-searchkey="off">Off</button>
+          </div>
+        </div>
+        <div class="row">
+          <div class="label">
+            <label class="title" for="search-open-in">Open results in</label>
+            <span class="subtle">Hold <span class="accel-name">Cmd</span> when you press Enter or click to use a new tab anyway.</span>
+          </div>
+          <select class="select" id="search-open-in"><option value="auto">Depends on the shortcut</option><option value="current">The current tab</option><option value="tab">A new tab</option></select>
+        </div>
+        <div class="row">
+          <div class="label">
+            <label class="title" for="search-results">Results per section</label>
+          </div>
+          <select class="select" id="search-results"><option value="few">Fewer</option><option value="normal">Normal</option><option value="many">More</option></select>
+        </div>
+        <div class="row">
+          <div class="label">
+            <span class="title" id="search-position-label">Position</span>
+          </div>
+          <div class="segmented" role="radiogroup" aria-labelledby="search-position-label">
+            <button type="button" role="radio" data-searchposition="top">Near the top</button>
+            <button type="button" role="radio" data-searchposition="middle">In the middle</button>
+          </div>
+        </div>
+        <div class="row column">
+          <div class="label">
+            <span class="title">Show in results</span>
+            <span class="subtle">Turn off what you don't want to see. Searching the web is always the last result.</span>
+          </div>
+        </div>
+        <div class="row">
+          <div class="label">
+            <label class="title" for="search-show-tabs">Open tabs</label>
+            <span class="subtle">Switch to a tab instead of opening a site twice.</span>
+          </div>
+          <input type="checkbox" class="switch" id="search-show-tabs" />
+        </div>
+        <div class="row">
+          <div class="label">
+            <label class="title" for="search-show-bookmarks">Bookmarks</label>
+          </div>
+          <input type="checkbox" class="switch" id="search-show-bookmarks" />
+        </div>
+        <div class="row">
+          <div class="label">
+            <label class="title" for="search-show-history">History</label>
+            <span class="subtle">Pages you've visited that aren't bookmarked.</span>
+          </div>
+          <input type="checkbox" class="switch" id="search-show-history" />
+        </div>
+        <div class="row">
+          <div class="label">
+            <label class="title" for="search-show-notes">Site notes</label>
+          </div>
+          <input type="checkbox" class="switch" id="search-show-notes" />
+        </div>
+        <div class="row">
+          <div class="label">
+            <label class="title" for="search-show-actions">Actions</label>
+            <span class="subtle">New burner tab, Trust this site, Clear recent history, settings pages and more.</span>
+          </div>
+          <input type="checkbox" class="switch" id="search-show-actions" />
+        </div>
+        <div class="row">
+          <div class="label">
+            <label class="title" for="search-show-calculator">Calculator</label>
+            <span class="subtle">Sums like 12*(3+4) or 15% of 80.</span>
+          </div>
+          <input type="checkbox" class="switch" id="search-show-calculator" />
+        </div>
+        <div class="row">
+          <div class="label">
+            <label class="title" for="search-show-units">Unit conversions</label>
+            <span class="subtle">Like 5 km to mi or 72 f to c.</span>
+          </div>
+          <input type="checkbox" class="switch" id="search-show-units" />
+        </div>
+        <div class="row">
+          <div class="label">
+            <label class="title" for="search-currency">Currency conversions</label>
+            <span class="subtle">Like 100 usd to eur. Gets today's exchange rates from the European Central Bank,
+              at most once a day and only when you convert a currency. It doesn't see what you typed.</span>
+          </div>
+          <input type="checkbox" class="switch" id="search-currency" />
+        </div>
+        <div class="row">
+          <div class="label">
+            <label class="title" for="search-hints">Keyboard hints</label>
+            <span class="subtle">The line of shortcuts under the results.</span>
+          </div>
+          <input type="checkbox" class="switch" id="search-hints" />
+        </div>
+      </section>
+
+      <section id="notes" aria-labelledby="notes-heading">
+        <h2 id="notes-heading">Site notes</h2>
+        <div class="row">
+          <div class="label">
+            <span class="title" id="notes-side-label">Notes panel side</span>
+            <span class="subtle">Open notes from the TwoToned menu, or with <span id="notes-shortcut"></span>.
+              Each site has one note, shared by all its pages and subdomains.</span>
+          </div>
+          <div class="segmented" role="radiogroup" aria-labelledby="notes-side-label">
+            <button type="button" role="radio" data-notesside="left">Left</button>
+            <button type="button" role="radio" data-notesside="right">Right</button>
+          </div>
+        </div>
+        <div class="row">
+          <div class="label">
+            <span class="title" id="notes-style-label">Notes panel style</span>
+            <span class="subtle">Beside the page makes the page narrower; Over the page covers its edge;
+              Floating is a box you can move and resize.</span>
+          </div>
+          <div class="segmented" role="radiogroup" aria-labelledby="notes-style-label">
+            <button type="button" role="radio" data-notesstyle="push">Beside the page</button>
+            <button type="button" role="radio" data-notesstyle="overlay">Over the page</button>
+            <button type="button" role="radio" data-notesstyle="floating">Floating</button>
+          </div>
+        </div>
+        <div class="row">
+          <div class="label">
+            <label class="title" for="notes-font-size">Text size</label>
+          </div>
+          <select class="select" id="notes-font-size"><option value="12">Small</option><option value="14">Normal</option><option value="16">Large</option><option value="19">Larger</option></select>
+        </div>
+        <div class="row">
+          <div class="label">
+            <label class="title" for="notes-dot">Show when a site has a note</label>
+            <span class="subtle">A small dot on the TwoToned button while you're on a site with a note.</span>
+          </div>
+          <input type="checkbox" class="switch" id="notes-dot" />
+        </div>
+        <div class="row column">
+          <div class="label">
+            <span class="title">Your notes</span>
+            <span class="subtle">Kept on this computer. Clearing history doesn't remove them.</span>
+          </div>
+          <ul class="site-list" id="notes-list" data-empty="No notes yet."></ul>
+        </div>
+      </section>
+
+      <section id="menu" aria-labelledby="menu-heading">
+        <h2 id="menu-heading">TwoToned menu</h2>
+        <div class="row column">
+          <div class="label">
+            <span class="subtle">The TwoToned menu (the three dots on the toolbar) has this site's settings and
+              everything from Firefox's main menu. Move items up or down, or untick them to hide them.</span>
+          </div>
+        </div>
+        <ol class="menu-items" id="menu-items" aria-label="Menu items"></ol>
+        <div class="row">
+          <div class="label">
+            <span class="title">Default order</span>
+          </div>
+          <button type="button" class="button" id="menu-reset">Reset</button>
+        </div>
+        <div class="row">
+          <div class="label">
+            <label class="title" for="extensions-button">Extensions button on the toolbar</label>
+            <span class="subtle">When this is off, open extensions from the TwoToned menu. Extensions you pin still show on the toolbar.</span>
+          </div>
+          <input type="checkbox" class="switch" id="extensions-button" />
+        </div>
+      </section>
+
+      <section id="claude" aria-labelledby="claude-heading">
+        <h2 id="claude-heading">Claude</h2>
+        <div class="row column">
+          <div class="label">
+            <span class="subtle">Lets Claude Desktop or Claude Code on this computer read the tabs you share with
+              it. No API key is needed. Claude only sees tabs you share (from the TwoToned menu or the Claude button
+              in the toolbar), never private windows or burner tabs, and nothing else: no history, bookmarks,
+              passwords or cookies. Page text reaches Claude marked as coming from the website.</span>
+          </div>
+        </div>
+        <div class="row">
+          <div class="label">
+            <span class="title">Claude for this session</span>
+            <span class="subtle" id="claude-status"></span>
+          </div>
+          <button type="button" class="button" id="claude-toggle">Turn on</button>
+        </div>
+        <div id="claude-setup">
+          <div class="row">
+            <div class="label">
+              <span class="title">Claude Code</span>
+              <span class="subtle" id="claude-code-status"></span>
+            </div>
+            <button type="button" class="button" id="claude-code-connect" data-app="code">Connect</button>
+          </div>
+          <div class="row">
+            <div class="label">
+              <span class="title">Claude Desktop</span>
+              <span class="subtle" id="claude-desktop-status"></span>
+            </div>
+            <button type="button" class="button" id="claude-desktop-connect" data-app="desktop">Connect</button>
+          </div>
+          <details class="row column">
+            <summary class="title">Set up by hand</summary>
+            <p class="subtle" id="claude-code-where">Claude Code: run this once in Terminal.</p>
+            <pre class="claude-command" id="claude-code-command"></pre>
+            <button type="button" class="button" data-copy="claude-code-command">Copy</button>
+            <p class="subtle">Claude Desktop: Settings › Developer › Edit Config, merge this into the file, save, then
+              restart Claude Desktop.</p>
+            <pre class="claude-command" id="claude-desktop-config"></pre>
+            <button type="button" class="button" data-copy="claude-desktop-config">Copy</button>
+          </details>
+          <div class="row">
+            <div class="label">
+              <span class="title">Connection key</span>
+              <span class="subtle">Claude connects with a key kept in a file only you can read. A new key disconnects
+                Claude until you set it up again.</span>
+            </div>
+            <button type="button" class="button" id="claude-new-key">New key</button>
+          </div>
+        </div>
+        <div class="row column">
+          <div class="label">
+            <span class="title">Sites Claude can always read</span>
+            <span class="subtle">Other sites need your OK: sharing a tab OKs its site until TwoToned closes, and if a
+              shared tab moves to another site, TwoToned asks before Claude reads it. Add or block sites from the
+              Claude button in the toolbar.</span>
+          </div>
+          <ul class="site-list" id="claude-allowed-list" data-empty="None."></ul>
+        </div>
+        <div class="row column">
+          <div class="label">
+            <span class="title">Sites Claude can't read</span>
+            <span class="subtle">Banking, payment and email sites are blocked without being listed here. You can
+              make an exception for one from the Claude button; exceptions are listed here too.</span>
+          </div>
+          <ul class="site-list" id="claude-blocked-list" data-empty="None besides banking and email."></ul>
+        </div>
+        <p class="subtle" id="claude-unsupported" hidden>Connecting Claude is only available on macOS and Windows for now.</p>
+      </section>
+
+      <section id="privacy" aria-labelledby="privacy-heading">
+        <h2 id="privacy-heading">Privacy</h2>
+
+        <div class="row">
+          <div class="label">
+            <span class="title">Encrypted connections only</span>
+            <span class="subtle">Every site loads over HTTPS. This is always on.</span>
+          </div>
+          <span class="badge">Always on</span>
+        </div>
+
+        <div class="row">
+          <div class="label">
+            <label class="title" for="encrypted-dns">Encrypted DNS (Quad9)</label>
+            <span class="subtle">Hides which sites you visit from your network and blocks known malware domains.</span>
+          </div>
+          <input type="checkbox" class="switch" id="encrypted-dns" />
+        </div>
+
+        <div class="row">
+          <div class="label">
+            <label class="title" for="clear-cookies">Delete cookies when the browser closes</label>
+            <span class="subtle">Trusted sites keep theirs. Trust a site from the TwoToned menu in the toolbar.</span>
+          </div>
+          <input type="checkbox" class="switch" id="clear-cookies" />
+        </div>
+
+        <div class="row">
+          <div class="label">
+            <label class="title" for="link-cleaning">Clean tracking from links</label>
+            <span class="subtle">Removes tracking codes such as utm_source and fbclid from the links you open.</span>
+          </div>
+          <input type="checkbox" class="switch" id="link-cleaning" />
+        </div>
+
+        <div class="row">
+          <div class="label">
+            <span class="title">Fingerprinting protection</span>
+            <span class="subtle">Makes your browser harder to recognize across sites. Balanced in normal windows,
+              so sites keep working.</span>
+          </div>
+          <span class="badge">Always on</span>
+        </div>
+
+        <div class="row">
+          <div class="label">
+            <label class="title" for="private-max">Strongest protection in private windows</label>
+            <span class="subtle">Private windows hide as much as possible about your device, such as your
+              time zone, fonts and screen size. Some sites may look different.</span>
+          </div>
+          <input type="checkbox" class="switch" id="private-max" />
+        </div>
+      </section>
+
+      <section id="lock" aria-labelledby="lock-heading">
+        <h2 id="lock-heading">App lock</h2>
+
+        <div class="row">
+          <div class="label">
+            <label class="title" for="lock-mode">Lock TwoToned</label>
+            <span class="subtle" id="lock-mode-help">Covers your windows until you unlock with Touch ID or your
+              Mac's password (Windows Hello on Windows). Keeps people at your computer out of your browsing;
+              it doesn't encrypt your data. With "Private windows and burner tabs", opening one asks first.</span>
+          </div>
+          <select class="select" id="lock-mode">
+            <option value="off">Off</option>
+            <option value="always">All windows</option>
+            <option value="private">Private windows and burner tabs</option>
+          </select>
+        </div>
+        <div class="row lock-option">
+          <div class="label">
+            <label class="title" for="lock-after">Lock when you're away</label>
+            <span class="subtle">After this long with no mouse or keyboard use on your computer. Everything
+              the lock covers also locks when TwoToned starts.</span>
+          </div>
+          <select class="select" id="lock-after">
+            <option value="0">Never</option>
+            <option value="1">After 1 minute</option>
+            <option value="5">After 5 minutes</option>
+            <option value="15">After 15 minutes</option>
+            <option value="30">After 30 minutes</option>
+            <option value="60">After 1 hour</option>
+          </select>
+        </div>
+        <div class="row lock-option">
+          <div class="label">
+            <label class="title" for="lock-sleep">Lock when the computer sleeps</label>
+          </div>
+          <input type="checkbox" class="switch" id="lock-sleep" />
+        </div>
+        <div class="row lock-option">
+          <div class="label">
+            <span class="title">Lock now</span>
+            <span class="subtle">Also in the search box, and as a shortcut you can set in Shortcuts.</span>
+          </div>
+          <button type="button" class="button" id="lock-now">Lock now</button>
+        </div>
+      </section>
+
+      <section id="clipboard" aria-labelledby="clipboard-heading">
+        <h2 id="clipboard-heading">Clipboard and permissions</h2>
+
+        <div class="row">
+          <div class="label">
+            <label class="title" for="clipboard-alerts">Clipboard alerts</label>
+            <span class="subtle">Tells you when any site, trusted or not, copies something to your clipboard or
+              changes what you copied, and shows what's on it now.</span>
+          </div>
+          <input type="checkbox" class="switch" id="clipboard-alerts" />
+        </div>
+
+        <div class="row">
+          <div class="label">
+            <label class="title" for="clipboard-clear">Clear the clipboard after copying from a website</label>
+            <span class="subtle">Only if it still holds what you copied. Trusted sites are skipped unless you
+              tick Clear copied text for them below.</span>
+          </div>
+          <select class="select" id="clipboard-clear">
+            <option value="0">Never</option>
+            <option value="30">After 30 seconds</option>
+            <option value="60">After 1 minute</option>
+            <option value="300">After 5 minutes</option>
+          </select>
+        </div>
+
+        <div class="row">
+          <div class="label">
+            <label class="title" for="permission-expiry">Remembered permissions expire</label>
+            <span class="subtle">Camera, microphone, location and screen sharing you let a site remember.
+              Trusted sites keep theirs.</span>
+          </div>
+          <select class="select" id="permission-expiry">
+            <option value="1">After 1 hour</option>
+            <option value="24">After 1 day</option>
+            <option value="168">After 7 days</option>
+            <option value="720">After 30 days</option>
+            <option value="0">Never</option>
+          </select>
+        </div>
+      </section>
+
+      <section id="safety" aria-labelledby="safety-heading">
+        <h2 id="safety-heading">Safety</h2>
+
+        <div class="row">
+          <div class="label">
+            <label class="title" for="safety-enabled">Warn about dangerous sites</label>
+            <span class="subtle">Stops pages on sites known for malware, phishing or scams, and blocks anything
+              else loaded from them. Checked on your computer against a list TwoToned downloads once a day; the
+              sites you visit aren't sent anywhere.</span>
+          </div>
+          <input type="checkbox" class="switch" id="safety-enabled" />
+        </div>
+
+        <div class="row">
+          <div class="label">
+            <label class="title" for="safety-lookalike">Warn about lookalike addresses</label>
+            <span class="subtle">Warns before opening an address made to look like a well-known site, such as
+              paypa1.com, gooogle.com or paypal-login.com. Worked out on your computer.</span>
+          </div>
+          <input type="checkbox" class="switch" id="safety-lookalike" />
+        </div>
+
+        <div class="row">
+          <div class="label">
+            <label class="title" for="safety-new-domains">Warn about brand new sites</label>
+            <span class="subtle">Warns before opening a site whose domain was registered recently, as
+              scam sites usually are. To find out, TwoToned asks the domain's registry when it was registered: the
+              registry sees the domain (not the page, and no cookies), at most once a month per site. Well-known
+              sites are never looked up, and the answers stay on your computer.</span>
+          </div>
+          <input type="checkbox" class="switch" id="safety-new-domains" />
+        </div>
+
+        <div class="row">
+          <div class="label">
+            <label class="title" for="safety-new-days">A site counts as new when it's younger than</label>
+          </div>
+          <select class="select" id="safety-new-days"><option value="7">7 days</option><option value="30">30 days</option><option value="90">90 days</option></select>
+        </div>
+
+        <div class="row">
+          <div class="label">
+            <label class="title" for="safety-downloads">Hold risky downloads</label>
+            <span class="subtle">Holds back risky files until you choose Allow or Delete in the downloads
+              panel. Held files can't be opened.</span>
+          </div>
+          <input type="checkbox" class="switch" id="safety-downloads" />
+        </div>
+
+        <div class="row">
+          <div class="label">
+            <label class="title" for="safety-download-level">Files to hold</label>
+            <span class="subtle" id="safety-download-level-note"></span>
+          </div>
+          <select class="select" id="safety-download-level"><option value="dangerous">Only from dangerous sites</option><option value="standard">Standard</option><option value="strict">Strict</option></select>
+        </div>
+
+        <div class="row">
+          <div class="label">
+            <span class="title" id="safety-list-name">Dangerous sites list</span>
+            <span class="subtle" id="safety-list-status" role="status"></span>
+          </div>
+          <button type="button" class="button" id="safety-update">Update now</button>
+        </div>
+
+        <div class="row column">
+          <div class="label">
+            <span class="title">Sites you allowed</span>
+            <span class="subtle">Sites you opened anyway, which won't warn you for 30 days.</span>
+          </div>
+          <ul class="site-list" id="safety-allowed-list" data-empty="None."></ul>
+        </div>
+      </section>
+
+      <section id="sitecheck" aria-labelledby="sitecheck-heading">
+        <h2 id="sitecheck-heading">Site checks with your own keys</h2>
+        <p class="subtle intro">
+          Optional. Add a free key from any of these services and TwoToned checks each site you open
+          with it before the page loads (well-known sites are skipped). You'll see "Checking this site"
+          for a moment; sites that pass aren't checked again for 30 days, and sites a service reports
+          warn every time. Unlike the checks above, this sends the site's address (not the page, and no
+          cookies) to each service you add a key for, along with your IP address.
+        </p>
+        <div id="sitecheck-services"></div>
+        <div class="row">
+          <div class="label">
+            <span class="title">Sites that passed</span>
+            <span class="subtle" id="sitecheck-count" role="status"></span>
+          </div>
+          <button type="button" class="button" id="sitecheck-forget">Check them again</button>
+        </div>
+      </section>
+
+      <section id="updates" aria-labelledby="updates-heading">
+        <h2 id="updates-heading">Updates</h2>
+
+        <div class="row">
+          <div class="label">
+            <span class="title">TwoToned <span id="current-version"></span></span>
+            <span class="subtle" id="update-status" role="status"></span>
+          </div>
+          <div class="buttons">
+            <button type="button" class="button" id="check-updates">Check now</button>
+            <button type="button" class="button primary" id="install-update" hidden>Update and restart</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="label">
+            <label class="title" for="auto-check">Check for updates automatically</label>
+            <span class="subtle">TwoToned asks GitHub for the latest release, with no cookies or ID.
+              Updates are only installed when you say so. Turn this off to check only when you press Check now.</span>
+          </div>
+          <input type="checkbox" class="switch" id="auto-check" />
+        </div>
+
+        <div class="row" id="update-interval-row">
+          <div class="label">
+            <label class="title" for="update-interval">How often</label>
+          </div>
+          <select class="select" id="update-interval"><option value="24">Once a day</option><option value="168">Once a week</option></select>
+        </div>
+
+        <div class="row">
+          <div class="label">
+            <span class="title">Roll back</span>
+            <span class="subtle" id="rollback-status">Before each update, TwoToned backs up the app and your data.
+              Rolling back restores both.</span>
+          </div>
+          <button type="button" class="button" id="rollback" disabled>Roll back</button>
+        </div>
+      </section>
+
+      <section id="account" aria-labelledby="account-heading">
+        <h2 id="account-heading">Firefox account</h2>
+        <div class="row">
+          <div class="label">
+            <span class="title">Mozilla account</span>
+            <span class="subtle" id="account-status"></span>
+          </div>
+          <button type="button" class="button" id="account-open">Sign in…</button>
+        </div>
+        <div class="row">
+          <div class="label">
+            <label class="title" for="sync-settings">Sync TwoToned settings</label>
+            <span class="subtle">Your TwoToned settings go to your other TwoToned browsers with Sync, when
+              "Settings" is ticked in what Sync shares. Encrypted so only your devices can read them. Settings only
+              sync between TwoToned browsers, never with Firefox on the same account. Not synced:
+              API keys, App lock, updates, site notes, the notes panel's size and position, the new tab picture,
+              site accounts and "open anyway" choices on warnings.</span>
+          </div>
+          <input type="checkbox" class="switch" id="sync-settings" />
+        </div>
+      </section>
+
+      <section id="data" aria-labelledby="data-heading">
+        <h2 id="data-heading">Saved data</h2>
+        <p class="subtle section-intro">Everything TwoToned keeps on this computer. None of it is uploaded.</p>
+
+        <div class="data-group">
+          <h3>Yours</h3>
+          <p class="subtle">Deleting these can't be undone. To keep a copy, export them first.</p>
+          <ul class="data-list" id="data-yours"></ul>
+        </div>
+
+        <div class="data-group">
+          <h3>Downloaded or worked out</h3>
+          <p class="subtle">Safe to delete. TwoToned downloads or works these out again when it needs them.</p>
+          <ul class="data-list" id="data-cache"></ul>
+        </div>
+
+        <div class="row">
+          <div class="label">
+            <span class="title">Firefox's own data</span>
+            <span class="subtle">History, cookies, site data and the cache are kept by Firefox, which has its own tool for them.</span>
+          </div>
+          <button type="button" class="button" id="firefox-clear-data">Clear data…</button>
+        </div>
+        <p class="subtle data-status" id="data-status" role="status"></p>
+      </section>
+
+      <section id="export" aria-labelledby="export-heading">
+        <h2 id="export-heading">Export and import</h2>
+
+        <div class="row column">
+          <div class="label">
+            <span class="title">Export</span>
+            <span class="subtle">Saves your data to a file locked with a password, to move to another computer or keep
+              as a backup. Without the password, nobody can read it. Logins aren't included.</span>
+          </div>
+          <div class="choices" id="export-choices" data-empty="Nothing to export yet."></div>
+          <div class="password-fields">
+            <input type="password" class="text" id="export-password" autocomplete="new-password"
+                   placeholder="Password, at least 8 characters" aria-label="Password" />
+            <input type="password" class="text" id="export-password2" autocomplete="new-password"
+                   placeholder="Type it again" aria-label="Type the password again" />
+            <button type="button" class="button primary" id="export-button">Export…</button>
+          </div>
+          <span class="subtle" id="export-status" role="status"></span>
+        </div>
+
+        <div class="row column">
+          <div class="label">
+            <span class="title">Import</span>
+            <span class="subtle">Adds what's in an export file to what you have. Nothing is deleted. Settings take
+              the file's values; for a site with a note in both, the newer note is kept.</span>
+          </div>
+          <div class="password-fields">
+            <button type="button" class="button" id="import-choose">Choose file…</button>
+            <span class="subtle import-file" id="import-file"></span>
+          </div>
+          <div class="password-fields" id="import-unlock" hidden>
+            <input type="password" class="text" id="import-password" autocomplete="off"
+                   placeholder="The file's password" aria-label="The file's password" />
+            <button type="button" class="button primary" id="import-open">Open</button>
+          </div>
+          <div class="choices" id="import-choices" hidden></div>
+          <div class="buttons" id="import-actions" hidden>
+            <button type="button" class="button primary" id="import-button">Import</button>
+            <button type="button" class="button" id="import-cancel">Cancel</button>
+          </div>
+          <span class="subtle" id="import-status" role="status"></span>
+        </div>
+
+        <div class="row">
+          <div class="label">
+            <span class="title">Bookmarks and passwords</span>
+            <span class="subtle">Firefox exports these itself: bookmarks from the Library, passwords from Passwords.</span>
+          </div>
+          <div class="buttons">
+            <button type="button" class="button" id="open-library">Bookmarks…</button>
+            <button type="button" class="button" id="open-passwords">Passwords…</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="sites" aria-labelledby="sites-heading">
+        <h2 id="sites-heading">Sites</h2>
+
+        <div class="row column">
+          <div class="label">
+            <span class="title">Trusted sites</span>
+            <span class="subtle">Choose what each site keeps when TwoToned closes. Trust a site from the TwoToned
+              menu in the toolbar.</span>
+          </div>
+          <ul class="site-list" id="trusted-list" data-empty="No trusted sites yet."></ul>
+        </div>
+
+        <div class="row column">
+          <div class="label">
+            <span class="title">Accounts</span>
+            <span class="subtle">Extra accounts you added to sites from the TwoToned menu. Removing one signs it out
+              and deletes its cookies.</span>
+          </div>
+          <ul class="site-list" id="accounts-list" data-empty="None. Add one from the TwoToned menu on a site."></ul>
+        </div>
+
+        <div class="row column">
+          <div class="label">
+            <span class="title">Clipboard alerts turned off</span>
+            <span class="subtle">Sites where you chose Stop alerts for this site.</span>
+          </div>
+          <ul class="site-list" id="quiet-list" data-empty="None. Every site gets clipboard alerts."></ul>
+        </div>
+
+        <div class="row column">
+          <div class="label">
+            <span class="title">Sites in their own colors</span>
+            <span class="subtle">Sites you chose not to darken.</span>
+          </div>
+          <ul class="site-list" id="own-colors-list" data-empty="None. Every site is dark in dark mode."></ul>
+        </div>
+
+        <div class="row column">
+          <div class="label">
+            <span class="title">Sites with lighter protection</span>
+            <span class="subtle">Sites where you relaxed fingerprinting protection or used Fix this page.</span>
+          </div>
+          <ul class="site-list" id="lighter-list" data-empty="None. Every site has full protection."></ul>
+        </div>
+      </section>
+
+      <section id="shortcuts" aria-labelledby="shortcuts-heading">
+        <h2 id="shortcuts-heading">Shortcuts</h2>
+        <div class="row column">
+          <div class="label">
+            <span class="subtle">Click a shortcut, then press the keys you want. It needs <span class="accel-name">Cmd</span>
+              (or Ctrl), and can't be one that's already in use. Shortcuts that say “Not set” have no keys
+              until you give them some.</span>
+          </div>
+          <input type="search" class="text" id="shortcut-filter" placeholder="Find a shortcut" aria-label="Find a shortcut" />
+        </div>
+        <div id="shortcut-rows"></div>
+        <p class="subtle" id="shortcut-none" hidden>No shortcuts match.</p>
+      </section>
+    </main>
+    <footer class="twotoned-signature">
+      <img src="chrome://browser/content/twotoned/logo.svg" alt="" />
+      <span>TwoToned Browser</span>
+    </footer>
+  </body>
+</html>

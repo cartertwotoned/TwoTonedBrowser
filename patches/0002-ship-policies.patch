@@ -1,0 +1,9 @@
+--- a/browser/installer/package-manifest.in
++++ b/browser/installer/package-manifest.in
+@@ -473,3 +473,6 @@
+ #if defined(BUILT_BY_MOZILLA)
+ @RESPATH@/distribution/*
+ #endif
++
++; TwoToned: always ship our enterprise policies
++@RESPATH@/distribution/policies.json

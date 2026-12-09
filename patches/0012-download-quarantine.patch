@@ -1,0 +1,70 @@
+--- a/browser/locales/en-US/browser/downloads.ftl
++++ b/browser/locales/en-US/browser/downloads.ftl
+@@ -273,10 +273,13 @@
+ ## These strings are shown in the status line and in the details sub-panel
+ ## for some types of blocked downloads.
+ 
+-downloads-blocked-malware = This file contains a virus or malware.
+-downloads-blocked-potentially-unwanted = This file may harm your computer.
++# TwoToned: only TwoToned's download quarantine (TwoTonedDownloads.sys.mjs)
++# gives the malware, potentially unwanted and uncommon verdicts, since Google
++# Safe Browsing is off, so these say why TwoToned held the file.
++downloads-blocked-malware = Held: from a dangerous site.
++downloads-blocked-potentially-unwanted = Held: from a lookalike address.
+ downloads-blocked-potentially-insecure = File not downloaded: Potential security risk.
+-downloads-blocked-uncommon = This file is not commonly downloaded.
++downloads-blocked-uncommon = Held: from a brand new site.
+ downloads-blocked-by-content-analysis = This file was blocked by your organization.
+ downloads-warned-by-content-analysis = This download may be unsafe and requires confirmation.
+ 
+@@ -309,12 +312,12 @@
+ 
+ downloads-unblock-header-unblock = Are you sure you want to allow this download?
+ downloads-unblock-header-open = Are you sure you want to open this file?
+-downloads-unblock-type-malware = This file contains a virus or other malware that will harm your computer.
+-downloads-unblock-type-potentially-unwanted = This file is disguised as a helpful download, but it can make unexpected changes to your programs and settings.
++downloads-unblock-type-malware = This file came from a site on a list of sites known for malware, phishing or scams. TwoToned held it back so it can’t be opened until you decide.
++downloads-unblock-type-potentially-unwanted = This file came from an address made to look like a well-known site. Files like this can install malware or take over your accounts, so TwoToned held it back until you decide.
+ downloads-unblock-type-content-analysis-warn = Your organization uses data-loss prevention software that has flagged this content as unsafe.
+-downloads-unblock-type-uncommon = This file is not commonly downloaded and may not be safe to open. It may contain a virus or make unexpected changes to your programs and settings.
++downloads-unblock-type-uncommon = This file came from a site registered in the last 30 days, as scam sites usually are, and it can run code on your computer. TwoToned held it back until you decide.
+ downloads-unblock-insecure = The download is offered over HTTP even though the current document was delivered over a secure HTTPS connection. If you proceed, the download may be corrupted or tampered with during the download process.
+-downloads-unblock-tip = You can search for an alternate download source or try again later.
++downloads-unblock-tip = Allow it only if you trust where it came from. Otherwise, delete it.
+ downloads-unblock-content-analysis-warn-tip = You can choose to download it anyway.
+ downloads-unblock-content-analysis-blocked = Your organization uses data-loss prevention software that has blocked this download.
+ downloads-unblock-content-analysis-override = This decision can only be overridden by your organization.
+--- a/toolkit/components/downloads/DownloadIntegration.sys.mjs
++++ b/toolkit/components/downloads/DownloadIntegration.sys.mjs
+@@ -18,6 +18,8 @@
+ ChromeUtils.defineESModuleGetters(lazy, {
+   AsyncShutdown: "resource://gre/modules/AsyncShutdown.sys.mjs",
+   ContentAnalysisUtils: "resource://gre/modules/ContentAnalysisUtils.sys.mjs",
++  // TwoToned: download quarantine
++  TwoTonedDownloads: "resource:///modules/twotoned/TwoTonedDownloads.sys.mjs",
+   DeferredTask: "resource://gre/modules/DeferredTask.sys.mjs",
+   DownloadSpamProtection:
+     "moz-src:///browser/components/downloads/DownloadSpamProtection.sys.mjs",
+@@ -462,7 +464,21 @@
+    *              string if the reason is unknown.
+    *   }
+    */
+-  shouldBlockForReputationCheck(aDownload) {
++  async shouldBlockForReputationCheck(aDownload) {
++    // TwoToned: hold files from dangerous, lookalike and brand new sites
++    // (TwoTonedDownloads.sys.mjs). Anything else goes to Firefox's check.
++    try {
++      let held = await lazy.TwoTonedDownloads.check(aDownload);
++      if (held) {
++        return held;
++      }
++    } catch (ex) {
++      console.error(ex);
++    }
++    return this._firefoxReputationCheck(aDownload);
++  },
++
++  _firefoxReputationCheck(aDownload) {
+     let hash;
+     let sigInfo;
+     let channelRedirects;

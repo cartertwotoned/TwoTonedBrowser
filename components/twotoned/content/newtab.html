@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src chrome:; img-src chrome: page-icon: blob: data:; object-src 'none'">
+  <meta name="color-scheme" content="light dark">
+  <title>New Tab</title>
+  <link rel="icon" href="chrome://browser/content/twotoned/logo.svg">
+  <link rel="stylesheet" href="chrome://browser/content/twotoned/brand.css">
+  <link rel="stylesheet" href="chrome://browser/content/twotoned/newtab.css">
+  <script type="module" src="chrome://browser/content/twotoned/newtab.mjs"></script>
+</head>
+<body>
+  <div id="scrim"></div>
+  <main>
+    <button id="search" type="button" hidden>
+      <span class="icon"></span>
+      <span id="search-text">Search or enter address</span>
+      <kbd id="search-key"></kbd>
+    </button>
+    <nav id="shortcuts" aria-label="Shortcuts" hidden></nav>
+    <form id="add-form" hidden>
+      <h2>Add a shortcut</h2>
+      <label>Name <input id="add-name" type="text" maxlength="60" autocomplete="off"></label>
+      <label>Address <input id="add-url" type="text" placeholder="example.com" autocomplete="off" required></label>
+      <p id="add-error" role="alert" hidden>Enter a web address, like example.com.</p>
+      <div class="buttons">
+        <button type="button" id="add-cancel">Cancel</button>
+        <button type="submit" class="primary">Add</button>
+      </div>
+    </form>
+  </main>
+  <footer class="twotoned-signature" id="signature" hidden>
+    <img src="chrome://browser/content/twotoned/logo.svg" alt="" />
+    <span class="mono-logo"></span>
+    <span>TwoToned Browser</span>
+  </footer>
+  <button id="settings" type="button" title="New tab settings"></button>
+</body>
+</html>

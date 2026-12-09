@@ -1,0 +1,55 @@
+# TwoToned Browser privacy notice
+
+TwoToned Browser collects nothing. There is no telemetry, no analytics, no
+crash reporting and no account with TwoToned Studios.
+
+## Connections the browser makes on its own
+
+Even with no telemetry, some features have to contact other services:
+
+| Service | Why | What it sees |
+|---|---|---|
+| [Quad9](https://quad9.net/privacy/policy/) | Encrypted DNS, which also blocks known malware domains | The names of the sites you visit, not the pages |
+| addons.mozilla.org | Installing and updating uBlock Origin and other extensions | Your IP address and extension versions |
+| Mozilla's settings service | Security lists such as revoked certificates and blocked add-ons | Your IP address and browser version |
+| DuckDuckGo (or the search engine you choose) | Searches you type | Your search terms and IP address |
+| GitHub | Downloading the dangerous sites list ([HaGeZi](https://github.com/hagezi/dns-blocklists)) once a day | Your IP address. Not the sites you visit |
+| Domain registries (found through [IANA's list](https://data.iana.org/rdap/dns.json)) | Asking when a site's domain was registered, for new site warnings. At most once a month per site, never for well-known sites. Can be turned off in TwoToned Settings › Safety | The domain name and your IP address. Not the page, and no cookies |
+| European Central Bank | Today's exchange rates for currency conversions in the search box (Cmd+K). Fetched at most once a day, and only after you type a conversion like "20 usd to eur". Can be turned off in TwoToned Settings › Search box | Your IP address. Not what you typed |
+| Mozilla accounts and Sync, only if you sign in | Keeping the bookmarks, history, passwords, tabs and settings you choose (including TwoToned's settings) the same on your devices | Your account email and IP address. What's synced is encrypted on your device, so Mozilla can't read it |
+| GitHub | Checking once a day for a new TwoToned version, and downloading it when you choose to update | Your IP address and the standard browser identifier (User-Agent). No cookies and no ID |
+
+You can change the DNS provider and search engine in Settings, and turn off the
+daily update check in TwoToned Settings › Updates.
+
+## Features you turn on
+
+- **Firefox Sync** sends your encrypted bookmarks, tabs and settings to Mozilla
+  only if you sign in to a Mozilla account.
+- **Site checks with your own keys** (TwoToned Settings › Safety) send the
+  address of each site you open that isn't well known (`https://example.com/`,
+  not the page, and no cookies), with your IP address, to each service you add
+  a key for: Google Safe Browsing, VirusTotal or URLhaus. A site that passes
+  isn't sent again for 30 days. TwoToned ships with no keys, so this is off
+  until you add one.
+- **Claude support** sends what you choose to share with Claude, only while you
+  have it turned on.
+
+## Your data
+
+Your history, cookies and settings stay on your device. Cookies and site data
+are deleted when you close the browser, except for sites you allow.
+
+The new tab page's most visited sites come from your history on your device, and
+an image you choose for it is copied into your profile. Neither is sent anywhere.
+
+TwoToned Settings › Saved data lists everything TwoToned keeps on your device,
+with its size and a Delete button: your notes, site lists, accounts and settings,
+and what it downloaded or worked out (the dangerous sites lists, site age
+lookups, site check results, exchange rates, and update downloads and backups).
+
+Export saves your notes, site lists, accounts, new tab page and settings to a
+file you choose, encrypted with a password you pick (AES-256-GCM, with the key
+made from your password by PBKDF2-SHA-256). The file never leaves your device
+unless you move it, and without the password it can't be read. Logins, cookies,
+bookmarks and passwords aren't in it.

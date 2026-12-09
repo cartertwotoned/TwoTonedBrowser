@@ -1,0 +1,5 @@
+. "${TT_REPO}/mozconfigs/common"
+ac_add_options --target=aarch64-apple-darwin
+# Use Mozilla's own clang and lld (stored on the work drive). Xcode 27's linker
+# no longer answers the "--version" check Firefox's configure runs.
+ac_add_options --enable-bootstrap

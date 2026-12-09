@@ -1,0 +1,61 @@
+{
+  "manifest_version": 2,
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "twotoned-light@twotoned.com"
+    }
+  },
+  "name": "TwoToned Light",
+  "description": "TwoToned's light theme.",
+  "author": "TwoToned Studios",
+  "version": "1.0.0",
+  "icons": {
+    "32": "icon.svg"
+  },
+  "theme": {
+    "properties": {
+      "color_scheme": "light",
+      "content_color_scheme": "light"
+    },
+    "colors": {
+      "frame": "#e6e8ee",
+      "frame_inactive": "#eceef2",
+      "toolbar": "#f7f8fa",
+      "toolbar_text": "#1a1d26",
+      "toolbar_field": "#ffffff",
+      "toolbar_field_text": "#1a1d26",
+      "toolbar_field_focus": "#ffffff",
+      "toolbar_field_text_focus": "#11131a",
+      "toolbar_field_border": "#d4d7df",
+      "toolbar_field_border_focus": "#1A9ACB",
+      "toolbar_field_highlight": "rgba(26,154,203,.3)",
+      "toolbar_field_highlight_text": "#11131a",
+      "toolbar_top_separator": "transparent",
+      "toolbar_bottom_separator": "#d9dce3",
+      "toolbar_vertical_separator": "#cfd2da",
+      "tab_selected": "#ffffff",
+      "tab_text": "#11131a",
+      "tab_background_text": "#3b3f4c",
+      "tab_line": "#1A9ACB",
+      "tab_loading": "#7A3FBF",
+      "icons": "#3b3f4c",
+      "icons_attention": "#1A9ACB",
+      "button_background_hover": "rgba(0,0,0,.06)",
+      "button_background_active": "rgba(0,0,0,.12)",
+      "bookmark_text": "#1a1d26",
+      "popup": "#ffffff",
+      "popup_text": "#1a1d26",
+      "popup_border": "#d4d7df",
+      "popup_highlight": "#e3f2fa",
+      "popup_highlight_text": "#11131a",
+      "sidebar": "#eef0f4",
+      "sidebar_text": "#1a1d26",
+      "sidebar_border": "#d9dce3",
+      "sidebar_highlight": "#dbeef8",
+      "sidebar_highlight_text": "#11131a",
+      "ntp_background": "#f7f8fa",
+      "ntp_text": "#1a1d26",
+      "ntp_card_background": "#ffffff"
+    }
+  }
+}

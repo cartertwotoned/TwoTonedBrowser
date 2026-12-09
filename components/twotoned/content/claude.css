@@ -1,0 +1,214 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* Claude support (TwoTonedClaude.sys.mjs): the toolbar indicator and shared tabs. */
+
+#twotoned-claude-indicator {
+  list-style-image: url("chrome://browser/content/twotoned/claude.svg");
+}
+
+/* Connected: the icon takes the accent colour. */
+#twotoned-claude-indicator[connected] {
+  --toolbarbutton-icon-fill: var(--twotoned-accent, #1fb0e6);
+}
+
+/* Something waiting for an answer: a dot, gently pulsing. */
+#twotoned-claude-indicator[requests] .toolbarbutton-icon {
+  background-image: radial-gradient(circle at calc(100% - 2.5px) 2.5px, #f5a623 2.5px, transparent 3px);
+  animation: twotoned-claude-pulse 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes twotoned-claude-pulse {
+  from { opacity: 1; }
+  to { opacity: 0.55; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #twotoned-claude-indicator[requests] .toolbarbutton-icon {
+    animation: none;
+  }
+}
+
+/* The Claude panel. */
+#twotoned-claude-panel .twotoned-claude-body {
+  width: 340px;
+  padding: 6px;
+}
+
+.twotoned-claude-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 2px;
+  font-weight: 600;
+}
+
+.twotoned-claude-header img {
+  width: 16px;
+  height: 16px;
+  -moz-context-properties: fill;
+  fill: var(--twotoned-accent, #1fb0e6);
+}
+
+.twotoned-claude-status {
+  padding: 0 8px 6px 32px;
+  opacity: 0.75;
+}
+
+.twotoned-claude-request {
+  margin: 6px 4px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--twotoned-accent, #1fb0e6) 14%, transparent);
+  outline: 1px solid color-mix(in srgb, var(--twotoned-accent, #1fb0e6) 60%, transparent);
+}
+
+.twotoned-claude-request-text {
+  margin-bottom: 8px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.twotoned-claude-request-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.twotoned-claude-request button {
+  padding: 4px 10px;
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.twotoned-claude-request button.primary {
+  border-color: transparent;
+  background: var(--twotoned-accent, #1fb0e6);
+  color: var(--twotoned-on-accent, #ffffff);
+}
+
+.twotoned-claude-request button:not(:disabled):hover {
+  filter: brightness(1.1);
+}
+
+.twotoned-claude-request button:disabled {
+  opacity: 0.5;
+}
+
+/* A tab shared with Claude. */
+.tabbrowser-tab[twotoned-claude] .tab-background {
+  outline: 2px solid var(--twotoned-accent, #1fb0e6);
+  outline-offset: -2px;
+}
+
+.tabbrowser-tab[twotoned-claude] .tab-label::after {
+  content: " · Claude";
+  opacity: 0.7;
+}
+
+/* The outline over the element Claude wants to act on (drawn by the browser
+   over the page, so the page can't change it). */
+.browserStack:has(> .twotoned-claude-highlight) {
+  position: relative;
+}
+
+.twotoned-claude-highlight {
+  position: absolute;
+  z-index: 10;
+  box-sizing: border-box;
+  pointer-events: none;
+  border: 3px solid #f5a623;
+  border-radius: 4px;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.25);
+  transition: left 0.15s, top 0.15s, width 0.15s, height 0.15s;
+}
+
+.twotoned-claude-highlight[hidden] {
+  display: none;
+}
+
+.twotoned-claude-highlight > span {
+  position: absolute;
+  top: -22px;
+  left: -3px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #f5a623;
+  color: #1a1a1a;
+  font: 600 11px/18px system-ui, sans-serif;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .twotoned-claude-highlight {
+    transition: none;
+  }
+}
+
+.twotoned-claude-highlight[label-inside] > span {
+  top: 2px;
+  left: 2px;
+}
+
+/* Claude panel › activity log. */
+.twotoned-claude-activity-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 4px 8px 2px;
+  font-weight: 600;
+}
+
+.twotoned-claude-link {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--twotoned-accent, #1fb0e6);
+  font: inherit;
+  font-weight: normal;
+  cursor: pointer;
+}
+
+.twotoned-claude-activity {
+  max-height: 180px;
+  margin: 2px 4px 6px;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.twotoned-claude-activity li {
+  display: flex;
+  gap: 8px;
+  padding: 3px 4px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.twotoned-claude-activity li[data-kind="read"] {
+  opacity: 0.75;
+}
+
+.twotoned-claude-activity li[data-kind="refused"] {
+  color: #f5a623;
+}
+
+.twotoned-claude-activity li[data-kind="info"] {
+  font-style: italic;
+  opacity: 0.75;
+}
+
+.twotoned-claude-activity-time {
+  flex: none;
+  min-width: 4.5em;
+  opacity: 0.6;
+  font-variant-numeric: tabular-nums;
+}
+
+.twotoned-claude-activity-empty {
+  opacity: 0.6;
+}

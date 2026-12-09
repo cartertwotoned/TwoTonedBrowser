@@ -1,0 +1,4 @@
+# Keep every file exactly as committed on all systems. Git on Windows would
+# otherwise turn line endings into CRLF, which breaks the shell scripts and
+# the patches to Firefox's source.
+* -text

@@ -1,0 +1,18 @@
+# Shared TwoToned Browser build options. Sourced by the per-platform mozconfigs.
+ac_add_options --enable-application=browser
+ac_add_options --enable-release
+ac_add_options --enable-optimize
+ac_add_options --disable-debug
+ac_add_options --disable-tests
+ac_add_options --disable-crashreporter
+ac_add_options --disable-updater
+
+ac_add_options --with-app-name=twotoned
+ac_add_options --with-app-basename=TwoToned
+ac_add_options --with-branding=browser/branding/twotoned
+ac_add_options --with-distribution-id=com.twotoned
+
+# Lets built-in TwoToned features ship as unsigned system add-ons later.
+ac_add_options --with-unsigned-addon-scopes=app,system
+
+mk_add_options MOZ_OBJDIR="${TT_OBJDIR}"

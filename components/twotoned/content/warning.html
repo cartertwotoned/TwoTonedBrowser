@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src chrome: resource:; img-src chrome: data:; style-src chrome:; object-src 'none'"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <title>Warning</title>
+    <link rel="icon" href="chrome://browser/content/twotoned/logo.svg" />
+    <link rel="stylesheet" href="chrome://browser/content/twotoned/settings.css" />
+    <link rel="stylesheet" href="chrome://browser/content/twotoned/warning.css" />
+    <link rel="stylesheet" href="chrome://browser/content/twotoned/brand.css" />
+    <script type="module" src="chrome://browser/content/twotoned/warning.mjs"></script>
+  </head>
+  <body class="warning-page">
+    <main>
+      <section class="warning" aria-labelledby="warning-heading">
+        <div class="warning-icon" aria-hidden="true">!</div>
+        <h1 id="warning-heading"></h1>
+        <p id="explain"></p>
+        <p class="subtle url" id="url"></p>
+        <ul class="check-list" id="check-list" hidden></ul>
+
+        <div class="buttons" id="first-choice">
+          <button type="button" class="button primary" id="go-back">Go back</button>
+          <button type="button" class="button" id="open-anyway">Open anyway…</button>
+        </div>
+
+        <div class="confirm" id="confirm" hidden>
+          <p>
+            Only open it if you trust this site. It could try to steal your passwords or payment
+            details, or install malware.
+          </p>
+          <label class="check" id="remember-row">
+            <input type="checkbox" id="remember" />
+            <span id="remember-label"></span>
+          </label>
+          <div class="buttons">
+            <button type="button" class="button primary" id="cancel">Cancel</button>
+            <button type="button" class="button danger" id="open-site">Open site</button>
+          </div>
+        </div>
+
+        <p class="subtle footnote" id="footnote"></p>
+      </section>
+      <footer class="twotoned-signature">
+        <img src="chrome://browser/content/twotoned/logo.svg" alt="" />
+        <span>TwoToned Browser</span>
+      </footer>
+    </main>
+  </body>
+</html>
