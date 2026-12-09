@@ -155,7 +155,7 @@ in System Settings › Privacy & Security. On Windows, choose More info › Run 
 | `patches/` | Changes to Firefox's source |
 | `components/twotoned/` | TwoToned's own features: settings page, accent colors, updater |
 | `themes/` | The TwoToned dark and light themes |
-| `scripts/` | Fetch, prepare, build, and sign releases |
+| `scripts/` | Fetch, prepare, build, sign and publish releases |
 | `.github/workflows/` | Release builds, and a daily check for new Firefox versions |
 
 ## Releases and updates
@@ -163,7 +163,12 @@ in System Settings › Privacy & Security. On Windows, choose More info › Run 
 `VERSION` is TwoToned's own version; `firefox-version.txt` is the Firefox it is
 built on. When Firefox releases a new version, a workflow opens a pull request
 that moves to it. Merging that pull request (or any change to `VERSION` on
-`main`) builds the installers and publishes a release.
+`main`) builds the Windows installer on GitHub. The maintainer then runs
+`scripts/release.sh` on a Mac, which builds the Mac version, adds the Windows
+installer from GitHub, checks the Mac app contains nothing from the computer it
+was built on, signs the update feed and, after confirmation, publishes the
+release. (Set the repository variable `BUILD_MAC` to `true` to build the Mac
+version on GitHub too and publish from there instead.)
 
 Each release carries `update.json`, signed with an Ed25519 key that only the
 maintainer holds. The browser checks the signature against the public key built

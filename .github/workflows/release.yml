@@ -1,10 +1,14 @@
-# Builds TwoToned and publishes a GitHub release with a signed update feed.
-# Runs when VERSION changes on main (for example after merging a Firefox update
-# pull request from firefox-update.yml), or by hand from the Actions tab.
+# Builds TwoToned. Runs when VERSION changes on main (for example after merging
+# a Firefox update pull request from firefox-update.yml), or by hand from the
+# Actions tab.
 #
-# Needs the repository secret TWOTONED_UPDATE_KEY: the base64 Ed25519 private
-# key whose public half is in components/twotoned/TwoTonedUpdater.sys.mjs.
-# Windows builds run only when the repository variable BUILD_WINDOWS is "true".
+# Normally the Mac version is built on the maintainer's Mac, and this only
+# builds the Windows installer (when the repository variable BUILD_WINDOWS is
+# "true"); scripts/release.sh then publishes the release with both.
+# With the variable BUILD_MAC set to "true", this also builds the Mac version
+# and publishes the release itself, which needs the repository secret
+# TWOTONED_UPDATE_KEY: the base64 Ed25519 private key whose public half is in
+# components/twotoned/TwoTonedUpdater.sys.mjs.
 name: Release
 
 on:
@@ -22,6 +26,7 @@ concurrency:
 
 jobs:
   macos:
+    if: vars.BUILD_MAC == 'true'
     # Apple Silicon. Set the repository variable MAC_RUNNER (for example
     # macos-14) to use another image when GitHub has no macos-15 machines free.
     runs-on: ${{ vars.MAC_RUNNER || 'macos-15' }}
