@@ -5,7 +5,7 @@ section for the version being released as its release notes, so add one before
 releasing. Changes not released yet go under Unreleased; rename it to the
 version number when releasing.
 
-## Unreleased
+## 1.1.0
 
 - A short welcome tour on first launch: pick your mode, accent colors, tab
   layout and what opens at startup, and optionally add keys for the online
@@ -18,6 +18,8 @@ version number when releasing.
   a search bar at the top finds any setting.
 - Dark websites no longer invert colorful small images like profile pictures
   and avatars. Icons are still adjusted so they stay visible.
+- Mac: a new app icon in the style of macOS 26, with light, dark, clear and
+  tinted looks that follow your Mac's icon settings.
 - Built on Firefox 162.
 - Windows: the app now includes the Microsoft C++ runtime it needs, so it
   installs and starts on PCs that don't already have it. Before, the installer
