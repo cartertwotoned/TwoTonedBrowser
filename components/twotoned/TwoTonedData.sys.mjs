@@ -76,12 +76,15 @@ const INTERNAL_PREFS = [
   "twotoned.update.feedURL",
   "twotoned.burner.pending",
   "twotoned.defaultBrowser.asked",
+  "twotoned.welcome.shown",
 ];
 const INTERNAL_PREFIXES = ["twotoned.bookmarks.", "twotoned.sitecheck.key.", "twotoned.claude."];
 
 // Firefox settings that TwoToned Settings changes, so they go with the rest.
 const FIREFOX_PREFS = [
   "sidebar.verticalTabs",
+  "browser.startup.page",
+  "browser.startup.homepage",
   "network.trr.mode",
   "privacy.sanitize.sanitizeOnShutdown",
   "privacy.clearOnShutdown_v2.cookiesAndStorage",
@@ -435,8 +438,9 @@ export const DATA_ITEMS = [
       }
     },
     async exportData() {
-      let sites = TwoTonedAccounts.listAll().map(({ site, accounts }) => ({
+      let sites = TwoTonedAccounts.listAll().map(({ site, mainName, accounts }) => ({
         site,
+        ...(mainName ? { mainName } : {}),
         accounts: accounts.map(({ name, color }) => ({ name, color })),
       }));
       return sites.length ? sites : null;
@@ -461,6 +465,10 @@ export const DATA_ITEMS = [
           }
           names.add(name);
           count++;
+        }
+        // The name you gave the main account, if the site has accounts now.
+        if (typeof entry.mainName == "string" && entry.mainName.trim()) {
+          TwoTonedAccounts.rename(site, 0, entry.mainName);
         }
       }
       return count;

@@ -27,6 +27,9 @@
     </header>
 
     <main>
+      <div class="sections-bar">
+        <button id="sections-toggle-all" class="button">Open all</button>
+      </div>
       <section id="appearance" aria-labelledby="appearance-heading">
         <h2 id="appearance-heading">Appearance</h2>
 
@@ -114,6 +117,31 @@
           <div class="preview-tab"><span class="dot"></span>Selected tab</div>
           <div class="preview-field">Search or enter address</div>
           <button type="button" class="preview-button" tabindex="-1">Button</button>
+        </div>
+      </section>
+
+      <section id="startup" aria-labelledby="startup-heading">
+        <h2 id="startup-heading">When TwoToned starts</h2>
+        <div class="row">
+          <div class="label">
+            <label class="title" for="startup-mode">Open</label>
+            <span class="subtle" id="startup-mode-hint"></span>
+          </div>
+          <select class="select" id="startup-mode"><option value="restore">Your tabs from last time</option><option value="newtab">The new tab page</option><option value="pages">Pages you choose</option></select>
+        </div>
+        <div class="row column" id="startup-pages-row">
+          <div class="label">
+            <span class="title">Pages to open</span>
+            <span class="subtle">Each opens in its own tab, in this order.</span>
+          </div>
+          <ul class="site-list" id="startup-pages" data-empty="No pages yet. Until you add one, the new tab page opens."></ul>
+          <form class="add-row" id="startup-add-form">
+            <input type="text" class="text" id="startup-add" placeholder="An address, like youtube.com"
+                   aria-label="Address of a page to open when TwoToned starts" autocomplete="off" spellcheck="false" />
+            <button type="submit" class="button">Add</button>
+            <button type="button" class="button" id="startup-use-open" title="Replace the list with the web pages open in this window">Use open tabs</button>
+          </form>
+          <span class="subtle" id="startup-status" role="status"></span>
         </div>
       </section>
 

@@ -92,8 +92,71 @@ section {
   border-top: 1px solid var(--border);
 }
 
-h2 + .row {
+h2 + .row,
+.section-body > .row:first-child {
   border-top: none;
+}
+
+/* Sections open and close from their heading; all start closed. */
+.sections-bar {
+  display: flex;
+  justify-content: flex-end;
+  margin: -12px 0 12px;
+}
+
+.section-toggle {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin: -6px 0;
+  padding: 6px 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.section-toggle::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-inline-end: 4px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 120ms;
+}
+
+.collapsed .section-toggle::after {
+  transform: rotate(-45deg);
+}
+
+.section-toggle:hover {
+  color: var(--text);
+}
+
+.section-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+section.collapsed {
+  padding-bottom: 18px;
+}
+
+section.collapsed h2 {
+  margin-bottom: 0;
+}
+
+section.collapsed > .section-body {
+  display: none;
 }
 
 .row.column {
@@ -752,4 +815,21 @@ h2 + .row {
   font-family: "TwoToned Mono", ui-monospace, monospace;
   font-size: 12px;
   user-select: all;
+}
+
+/* When TwoToned starts: the add-a-page field under the list. */
+.add-row {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  margin: 8px 0 4px;
+}
+
+.site-list .page-order {
+  display: flex;
+  gap: 4px;
+}
+
+#startup-status:empty {
+  display: none;
 }

@@ -47,6 +47,7 @@ const STYLESHEET = "chrome://browser/content/twotoned/ui.css";
 export const UI_PREFS = {
   version: "twotoned.ui.version",
   defaultAsked: "twotoned.defaultBrowser.asked",
+  welcomed: "twotoned.welcome.shown",
   newTab: "twotoned.newtab.enabled",
   extensionsButton: "extensions.unifiedExtensions.button.always_visible",
   mozillaBookmarks: "twotoned.bookmarks.mozillaRemoved",
@@ -120,6 +121,7 @@ export const TwoTonedUI = {
     this._migrate();
     this._removeMozillaBookmarks();
     this._hideHelpItems(win);
+    this._welcomeOnce(win);
     this._askDefaultBrowserOnce(win);
     TwoTonedShortcuts.setUpFirefoxKeys(win);
     this._registerShortcuts(win);
@@ -388,6 +390,28 @@ export const TwoTonedUI = {
       subtree: true,
       attributes: true,
       attributeFilter: ["hidden"],
+    });
+  },
+
+  /**
+   * Once, in the first window of a new profile: the welcome tour
+   * (about:twotoned-welcome). People who had TwoToned before it existed
+   * aren't shown it.
+   */
+  _welcomeOnce(win) {
+    if (Services.prefs.getBoolPref(UI_PREFS.welcomed, false)) {
+      return;
+    }
+    Services.prefs.setBoolPref(UI_PREFS.welcomed, true);
+    if (Services.prefs.getBoolPref(UI_PREFS.defaultAsked, false) || lazy.PrivateBrowsingUtils.isWindowPrivate(win)) {
+      return;
+    }
+    win.delayedStartupPromise.then(() => {
+      if (win.closed) {
+        return;
+      }
+      let tab = win.gBrowser.addTrustedTab("about:twotoned-welcome");
+      win.gBrowser.selectedTab = tab;
     });
   },
 

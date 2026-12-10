@@ -9,9 +9,12 @@
  *
  * Darkening inverts the page's lightness and keeps its hues, then turns
  * photos, videos, canvases and large background images back so they look
- * normal. Small images (icons) stay inverted so dark icons don't vanish on the
- * dark background. The style sheet is a user sheet, which doesn't show up in
- * the page's own list of style sheets.
+ * normal. Icons stay inverted so dark icons don't vanish on the dark
+ * background. Small images are told apart by their pixels, read from the
+ * browser's decoded copy so other sites' images work too: colorful, detailed
+ * ones (avatars, thumbnails) are photos; flat, few-color or see-through
+ * mostly-gray ones are icons. The style sheet is a user sheet, which doesn't
+ * show up in the page's own list of style sheets.
  */
 
 const lazy = {};
@@ -23,8 +26,11 @@ ChromeUtils.defineESModuleGetters(lazy, {
 const SHARED_KEY = "TwoToned:Dark";
 const MEDIA_ATTR = "twotoned-media";
 const ICON_ATTR = "twotoned-icon";
-const ICON_SIZE = 40;
-const MIN_BACKGROUND_IMAGE = 64;
+// Images up to this size (CSS pixels, both sides) are checked pixel by pixel;
+// bigger ones are always photos.
+const CHECK_SIZE = 160;
+const MIN_BACKGROUND_IMAGE = 16;
+const SAMPLE = 16; // images are shrunk to SAMPLE x SAMPLE to look at them
 const MAX_SCAN = 5000;
 const RECHECK_MS = 1000;
 const INVERT = "invert(1) hue-rotate(180deg)";
@@ -46,6 +52,80 @@ function luminance({ r, g, b }) {
     return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   };
   return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+/**
+ * "icon" or "photo" from a SAMPLE x SAMPLE RGBA sample of the image.
+ * Photos are colorful or have many shades; icons are flat or gray with
+ * see-through parts.
+ */
+export function classifyPixels(data) {
+  let pixels = data.length / 4;
+  let clear = 0;
+  let colorful = 0;
+  let shades = new Map(); // shade -> pixels
+  for (let i = 0; i < data.length; i += 4) {
+    let [r, g, b, a] = [data[i], data[i + 1], data[i + 2], data[i + 3]];
+    if (a < 128) {
+      clear++;
+      continue;
+    }
+    let max = Math.max(r, g, b);
+    let min = Math.min(r, g, b);
+    if (max > 40 && (max - min) / max > 0.3) {
+      colorful++;
+    }
+    let shade = (r >> 4) * 256 + (g >> 4) * 16 + (b >> 4);
+    shades.set(shade, (shades.get(shade) ?? 0) + 1);
+  }
+  let solid = pixels - clear;
+  if (solid < pixels * 0.1) {
+    return "icon";
+  }
+  // A flat graphic is mostly its one or two main colors (the rest is edges).
+  let [first = 0, second = 0] = [...shades.values()].sort((a, b) => b - a);
+  let flat = (first + second) / solid > 0.6 || shades.size <= 6;
+  if (colorful > solid * 0.15 && !flat) {
+    return "photo"; // avatars, thumbnails, colorful pictures
+  }
+  if (clear > pixels * 0.25) {
+    return "icon"; // glyphs on a see-through background
+  }
+  return flat ? "icon" : "photo"; // flat graphics vs gray photos
+}
+
+/**
+ * Any loaded image, including ones from other sites (avatars usually come
+ * from a separate image server, which a page's canvas can't read): the
+ * browser's decoded image, shrunk to SAMPLE x SAMPLE as an uncompressed
+ * 32-bit BMP. Returns RGBA bytes, or null. Nothing is downloaded again.
+ */
+function pixelsFromImage(img) {
+  try {
+    let container = img.getRequest(Ci.nsIImageLoadingContent.CURRENT_REQUEST)?.image;
+    if (!container) {
+      return null;
+    }
+    let tools = Cc["@mozilla.org/image/tools;1"].getService(Ci.imgITools);
+    let stream = tools.encodeScaledImage(container, "image/bmp", SAMPLE, SAMPLE, "bpp=32");
+    let input = Cc["@mozilla.org/binaryinputstream;1"].createInstance(Ci.nsIBinaryInputStream);
+    input.setInputStream(stream);
+    let bytes = input.readByteArray(stream.available());
+    let at = (i, n) => bytes.slice(i, i + n).reduce((v, b, k) => v + b * 256 ** k, 0);
+    let offset = at(10, 4);
+    let count = Math.abs(at(18, 4) * (at(22, 4) | 0));
+    if (at(28, 2) != 32 || offset + count * 4 > bytes.length) {
+      return null;
+    }
+    let rgba = new Uint8ClampedArray(count * 4);
+    for (let i = 0; i < count; i++) {
+      let o = offset + i * 4; // stored as blue, green, red, alpha
+      rgba.set([bytes[o + 2], bytes[o + 1], bytes[o], bytes[o + 3]], i * 4);
+    }
+    return rgba;
+  } catch {
+    return null;
+  }
 }
 
 /** Your levels from Settings › Dark websites, as CSS filters. */
@@ -89,6 +169,9 @@ export class TwoTonedDarkChild extends JSWindowActorChild {
     this._paused = false;
     this._pendingScan = false;
     this._canvas = null;
+    this._kinds = new Map(); // image address -> "icon" or "photo"
+    this._probe = null;
+    this._waiting = new WeakSet(); // images we're waiting on to load
   }
 
   handleEvent(event) {
@@ -217,7 +300,11 @@ export class TwoTonedDarkChild extends JSWindowActorChild {
     return light > points.length / 2;
   }
 
-  /** Marks large background images (to show normally) and small images (icons, left inverted). */
+  /**
+   * Marks icons (left inverted) among the images, and background images that
+   * are photos (turned back to normal). Small images are looked at once
+   * they've loaded; until then they're left as they are.
+   */
   _markMedia() {
     let doc = this.document;
     let win = this.contentWindow;
@@ -226,16 +313,105 @@ export class TwoTonedDarkChild extends JSWindowActorChild {
     for (let i = 0; i < count; i++) {
       let el = elements[i];
       if (el.localName == "img") {
-        let src = el.currentSrc || el.src || "";
-        let icon =
-          (el.width && el.width <= ICON_SIZE && el.height <= ICON_SIZE) ||
-          /\.svg(\?|#|$)/i.test(src);
-        el.toggleAttribute(ICON_ATTR, !!icon);
+        let kind = this._imageKind(el);
+        if (kind) {
+          el.toggleAttribute(ICON_ATTR, kind == "icon");
+        }
         continue;
       }
       let image = win.getComputedStyle(el).backgroundImage;
-      let big = el.clientWidth >= MIN_BACKGROUND_IMAGE && el.clientHeight >= MIN_BACKGROUND_IMAGE;
-      el.toggleAttribute(MEDIA_ATTR, big && image.includes("url("));
+      if (!image.includes("url(")) {
+        if (el.hasAttribute(MEDIA_ATTR)) {
+          el.removeAttribute(MEDIA_ATTR);
+        }
+        continue;
+      }
+      let w = el.clientWidth;
+      let h = el.clientHeight;
+      if (w < MIN_BACKGROUND_IMAGE || h < MIN_BACKGROUND_IMAGE) {
+        continue;
+      }
+      let kind = w > CHECK_SIZE || h > CHECK_SIZE ? "photo" : this._backgroundKind(el, image);
+      if (kind) {
+        el.toggleAttribute(MEDIA_ATTR, kind == "photo");
+      }
+    }
+  }
+
+  /** "icon", "photo", or null until the image has loaded. */
+  _imageKind(img) {
+    let src = img.currentSrc || img.src || "";
+    if (/\.svg(\?|#|$)/i.test(src) || src.startsWith("data:image/svg")) {
+      return "icon";
+    }
+    let w = img.width || img.clientWidth;
+    let h = img.height || img.clientHeight;
+    if (w > CHECK_SIZE || h > CHECK_SIZE) {
+      return "photo";
+    }
+    // If the pixels can't be read, guess by size: small ones are icons.
+    let guess = w <= 40 && h <= 40 ? "icon" : "photo";
+    if (this._kinds.has(src)) {
+      return this._kinds.get(src) ?? guess;
+    }
+    if (!img.complete || !img.naturalWidth) {
+      if (!this._waiting.has(img)) {
+        this._waiting.add(img);
+        img.addEventListener("load", () => this._schedule(200), { once: true });
+      }
+      return null;
+    }
+    return this._look(img, src) ?? guess;
+  }
+
+  _backgroundKind(el, image) {
+    let m = /url\((["']?)(.*?)\1\)/.exec(image);
+    let src = m?.[2];
+    if (!src) {
+      return null;
+    }
+    if (/\.svg(\?|#|$)/i.test(src) || src.startsWith("data:image/svg")) {
+      return "icon";
+    }
+    if (this._kinds.has(src)) {
+      return this._kinds.get(src);
+    }
+    let probe = new this.contentWindow.Image();
+    probe.addEventListener(
+      "load",
+      () => {
+        this._look(probe, src);
+        this._schedule(200);
+      },
+      { once: true }
+    );
+    probe.src = src;
+    this._kinds.set(src, null); // loading
+    return null;
+  }
+
+  /** Looks at the image's pixels; remembers and returns its kind, or null. */
+  _look(img, src) {
+    let pixels = this._pixelsFromCanvas(img) ?? pixelsFromImage(img);
+    let kind = pixels ? classifyPixels(pixels) : null;
+    if (this._kinds.size > 2000) {
+      this._kinds.clear();
+    }
+    this._kinds.set(src, kind);
+    return kind;
+  }
+
+  /** Same-site images: drawn on a small canvas. Null for other sites' images. */
+  _pixelsFromCanvas(img) {
+    try {
+      this._probe ??= this.document.createElement("canvas");
+      this._probe.width = this._probe.height = SAMPLE;
+      let ctx = this._probe.getContext("2d", { willReadFrequently: true });
+      ctx.clearRect(0, 0, SAMPLE, SAMPLE);
+      ctx.drawImage(img, 0, 0, SAMPLE, SAMPLE);
+      return ctx.getImageData(0, 0, SAMPLE, SAMPLE).data;
+    } catch {
+      return null;
     }
   }
 

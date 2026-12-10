@@ -1,0 +1,149 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* The welcome tour. Built on settings.css. */
+
+body {
+  min-height: 100vh;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+main.welcome {
+  width: 100%;
+  max-width: 620px;
+}
+
+.steps {
+  list-style: none;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 0 28px;
+  padding: 0;
+}
+
+.steps li {
+  width: 28px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border);
+}
+
+.steps li.past {
+  background: var(--accent-2);
+}
+
+.steps li.current {
+  background: var(--accent);
+}
+
+/* Steps aren't cards like Settings sections. */
+section.step {
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  text-align: start;
+}
+
+section.step[hidden] {
+  display: none;
+}
+
+#hello,
+#done {
+  text-align: center;
+}
+
+.hero-logo {
+  display: block;
+  margin: 0 auto 16px;
+}
+
+h1 {
+  font-size: 28px;
+  margin: 0 0 10px;
+  outline: none;
+}
+
+.lead {
+  font-size: 16px;
+  line-height: 1.5;
+  margin: 0 0 12px;
+}
+
+.step > .subtle {
+  display: block;
+  line-height: 1.5;
+  margin: 0 0 18px;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 20px;
+}
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+}
+
+.choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.choice:hover {
+  background: var(--control);
+}
+
+.choice input {
+  margin-top: 3px;
+  accent-color: var(--accent);
+}
+
+.choice > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+#start-pages {
+  padding: 4px 10px 6px 38px;
+}
+
+#start-status:empty {
+  display: none;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+#hello .actions,
+#done .actions {
+  justify-content: center;
+}
+
+.actions .button {
+  padding-inline: 18px;
+}
+
+.card > .row:first-child {
+  border-top: none;
+}

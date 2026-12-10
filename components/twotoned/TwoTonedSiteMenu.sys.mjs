@@ -463,9 +463,15 @@ export const TwoTonedSiteMenu = {
         if (account.id == current) {
           item.setAttribute("checked", "true");
         }
+        item.setAttribute("tooltiptext", "Right-click to rename");
         item.addEventListener("command", () => {
           close();
           TwoTonedAccounts.switchTab(tab, account.id);
+        });
+        item.addEventListener("contextmenu", event => {
+          event.preventDefault();
+          close();
+          this._renameAccount(doc.defaultView, site, account);
         });
         body.append(item);
       }
@@ -485,10 +491,26 @@ export const TwoTonedSiteMenu = {
     hint.style.cssText = "margin: 0 0 6px; opacity: 0.75; font-size: 0.9em;";
     hint.textContent =
       accounts.length > 1
-        ? "Switching changes only this tab. New tabs use the account you used last." +
+        ? "Switching changes only this tab. New tabs use the account you used last. Right-click an account to rename it." +
           (TwoTonedSites.isTrusted(site) ? "" : " Trust this site to stay logged in after TwoToned closes.")
         : "Opens this page in a separate, signed-out jar, so you can log in as someone else.";
     body.append(hint, doc.createXULElement("toolbarseparator"));
+  },
+
+  /** Asks for a new name for one of the site's accounts. */
+  _renameAccount(win, site, account) {
+    let value = { value: account.name };
+    let ok = Services.prompt.prompt(
+      win,
+      "Rename account",
+      `Name for this account on ${site}:`,
+      value,
+      null,
+      {}
+    );
+    if (ok && (value.value.trim() || account.id == 0)) {
+      TwoTonedAccounts.rename(site, account.id, value.value);
+    }
   },
 
   /** "Dark website": only while TwoToned is in dark mode with websites made dark. */

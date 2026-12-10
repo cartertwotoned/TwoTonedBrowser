@@ -47,8 +47,9 @@ function cleanColor(value) {
 }
 
 /**
- * Stored as JSON: { next, sites: { "example.com": { recent, accounts: [{ id, name }] } } }.
- * recent is the id of the account used last (0 for the main account).
+ * Stored as JSON: { next, sites: { "example.com": { recent, mainName, accounts: [{ id, name }] } } }.
+ * recent is the id of the account used last (0 for the main account); mainName,
+ * if set, is the name you gave the main account on that site.
  */
 function load() {
   try {
@@ -93,7 +94,7 @@ export const TwoTonedAccounts = {
   /** The site's accounts, main account first: [{ id, name }]. */
   list(site) {
     let entry = load().sites[site];
-    return [{ id: 0, name: MAIN_NAME }, ...(entry?.accounts ?? [])];
+    return [{ id: 0, name: entry?.mainName || MAIN_NAME }, ...(entry?.accounts ?? [])];
   },
 
   /** Every site with extra accounts: [{ site, recent, accounts }]. */
@@ -162,10 +163,23 @@ export const TwoTonedAccounts = {
     return id;
   },
 
+  /** Renames an account; id 0 is the site's main account (blank resets it). */
   rename(site, id, name) {
     name = name.trim().slice(0, 40);
     let data = load();
-    let account = data.sites[site]?.accounts.find(a => a.id == id);
+    let entry = data.sites[site];
+    if (id == 0) {
+      if (entry) {
+        if (name && name != MAIN_NAME) {
+          entry.mainName = name;
+        } else {
+          delete entry.mainName;
+        }
+        save(data);
+      }
+      return;
+    }
+    let account = entry?.accounts.find(a => a.id == id);
     if (account && name) {
       account.name = name;
       save(data);

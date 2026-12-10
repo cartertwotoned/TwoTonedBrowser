@@ -41,6 +41,7 @@ const NOT_SYNCED = [
   "twotoned.ui.version",
   "twotoned.sync.",
   "twotoned.defaultBrowser.asked",
+  "twotoned.welcome.shown",
   "twotoned.bookmarks.",
   "twotoned.burner.pending",
   "twotoned.search.currencyRates",

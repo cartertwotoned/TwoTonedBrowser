@@ -32,6 +32,9 @@ const { TwoTonedNotes, NOTES_PREFS, NOTES_TOPIC } = ChromeUtils.importESModule(
 const { TwoTonedSiteCheck, SERVICES, SITECHECK_TOPIC } = ChromeUtils.importESModule(
   "resource:///modules/twotoned/TwoTonedSiteCheck.sys.mjs"
 );
+const { TwoTonedStartPages } = ChromeUtils.importESModule(
+  "resource:///modules/twotoned/TwoTonedStartPages.sys.mjs"
+);
 const { TwoTonedSpotlight, SEARCH_PREFS, SEARCH_RESULT_TYPES } = ChromeUtils.importESModule(
   "resource:///modules/twotoned/TwoTonedSpotlight.sys.mjs"
 );
@@ -64,16 +67,6 @@ const { TwoTonedBurner, BURNER_PREFS } = ChromeUtils.importESModule(
   "resource:///modules/twotoned/TwoTonedBurner.sys.mjs"
 );
 
-const PRESETS = [
-  ["TwoToned Blue", "#1FB0E6"],
-  ["TwoToned Purple", "#8B4FC9"],
-  ["Teal", "#14B8A6"],
-  ["Green", "#22C55E"],
-  ["Gold", "#EAB308"],
-  ["Orange", "#F97316"],
-  ["Pink", "#EC4899"],
-  ["Red", "#EF4444"],
-];
 
 const TRR_ON = 3; // DNS over HTTPS only
 const TRR_OFF = 5; // off by choice
@@ -88,54 +81,11 @@ const { sleptMessage } = ChromeUtils.importESModule(
   "resource:///modules/twotoned/TwoTonedUI.sys.mjs"
 );
 
+import { PRESETS, buildSwatches, getColor, serviceRow } from "chrome://browser/content/twotoned/widgets.mjs";
+
 const $ = selector => document.querySelector(selector);
 
-function getColor(pref, fallback) {
-  return sanitizeColor(Services.prefs.getStringPref(pref, ""), fallback);
-}
 
-/** Builds a row of preset swatches plus a custom color picker. */
-function buildSwatches(container, pref, fallback) {
-  let buttons = PRESETS.map(([name, hex]) => {
-    let button = document.createElement("button");
-    button.type = "button";
-    button.className = "swatch";
-    button.setAttribute("role", "radio");
-    button.title = name;
-    button.setAttribute("aria-label", name);
-    button.dataset.color = hex;
-    button.style.backgroundColor = hex;
-    button.addEventListener("click", () => Services.prefs.setStringPref(pref, hex));
-    container.append(button);
-    return button;
-  });
-
-  let custom = document.createElement("label");
-  custom.className = "swatch custom";
-  custom.title = "Custom color";
-  let input = document.createElement("input");
-  input.type = "color";
-  input.setAttribute("aria-label", "Custom color");
-  input.addEventListener("input", () => Services.prefs.setStringPref(pref, input.value));
-  custom.append(input);
-  container.append(custom);
-
-  let update = () => {
-    let current = getColor(pref, fallback);
-    let isPreset = false;
-    for (let button of buttons) {
-      let selected = button.dataset.color == current;
-      isPreset ||= selected;
-      button.setAttribute("aria-checked", selected);
-      button.style.color = textOn(button.dataset.color);
-    }
-    custom.toggleAttribute("selected", !isPreset);
-    custom.style.backgroundColor = isPreset ? "" : current;
-    input.value = current.toLowerCase();
-  };
-  update();
-  return update;
-}
 
 function bindSegmented(attr, getValue, setValue) {
   let buttons = document.querySelectorAll(`[data-${attr}]`);
@@ -322,98 +272,6 @@ function initNotes() {
 }
 
 /** One service in "Site checks with your own keys": key field and how to get one. */
-function serviceRow(service) {
-  let row = document.createElement("div");
-  row.className = "row column service";
-
-  let label = document.createElement("div");
-  label.className = "label";
-  let title = document.createElement("label");
-  title.className = "title";
-  title.htmlFor = `key-${service.id}`;
-  title.textContent = service.name;
-  let about = document.createElement("span");
-  about.className = "subtle";
-  about.textContent = `Finds ${service.finds}. ${service.terms}`;
-  label.append(title, about);
-
-  let field = document.createElement("div");
-  field.className = "key-field";
-  let input = document.createElement("input");
-  input.type = "password";
-  input.id = `key-${service.id}`;
-  input.className = "text";
-  input.placeholder = "Paste your key";
-  input.autocomplete = "off";
-  input.spellcheck = false;
-  input.value = TwoTonedSiteCheck.key(service.id);
-  let show = document.createElement("button");
-  show.type = "button";
-  show.className = "button";
-  show.textContent = "Show";
-  show.addEventListener("click", () => {
-    let hidden = input.type == "password";
-    input.type = hidden ? "text" : "password";
-    show.textContent = hidden ? "Hide" : "Show";
-  });
-  let test = document.createElement("button");
-  test.type = "button";
-  test.className = "button";
-  test.textContent = "Test key";
-  let status = document.createElement("span");
-  status.className = "subtle key-status";
-  status.setAttribute("role", "status");
-  let save = () => {
-    if (input.value.trim() != TwoTonedSiteCheck.key(service.id)) {
-      TwoTonedSiteCheck.setKey(service.id, input.value);
-      status.textContent = input.value.trim() ? "Saved. Sites will be checked with it." : "Removed.";
-    }
-  };
-  input.addEventListener("change", save);
-  test.addEventListener("click", async () => {
-    let key = input.value.trim();
-    if (!key) {
-      status.textContent = "Paste a key first.";
-      return;
-    }
-    save();
-    test.disabled = true;
-    status.textContent = "Testing…";
-    let error = await TwoTonedSiteCheck.testKey(service.id, key);
-    test.disabled = false;
-    status.textContent = error ?? "The key works.";
-  });
-  field.append(input, show, test);
-
-  let how = document.createElement("details");
-  let summary = document.createElement("summary");
-  summary.textContent = "How to get a key";
-  let steps = document.createElement("ol");
-  for (let step of service.steps) {
-    let li = document.createElement("li");
-    li.textContent = step;
-    steps.append(li);
-  }
-  let links = document.createElement("p");
-  links.className = "subtle";
-  let link = (href, text) => {
-    let a = document.createElement("a");
-    a.href = href;
-    a.textContent = text;
-    // Settings is a privileged page, so a target="_blank" link opens a tab
-    // that stays blank. Open it as an ordinary web page in a new tab instead.
-    a.addEventListener("click", e => {
-      e.preventDefault();
-      window.browsingContext.topChromeWindow.openWebLinkIn(href, "tab", { inBackground: false });
-    });
-    return a;
-  };
-  links.append(link(service.keyPage, "Get a key"), " · ", link(service.homepage, `About ${service.name}`));
-  how.append(summary, steps, links);
-
-  row.append(label, field, status, how);
-  return row;
-}
 
 function initSiteCheck() {
   $("#sitecheck-services").replaceChildren(...SERVICES.map(serviceRow));
@@ -1038,6 +896,86 @@ function initSearch(updaters) {
 }
 
 /** Settings › New tab. */
+// ---- When TwoToned starts ----
+
+function initStartup(updaters) {
+  let mode = $("#startup-mode");
+  let list = $("#startup-pages");
+  let status = $("#startup-status");
+  let hints = {
+    restore: "The windows and tabs you had open when you last closed TwoToned.",
+    newtab: "One window with the TwoToned new tab page.",
+    pages: "One window with the pages below.",
+  };
+  mode.addEventListener("change", () => TwoTonedStartPages.setMode(mode.value));
+
+  let save = pages => {
+    TwoTonedStartPages.setPages(pages);
+    status.textContent = "";
+  };
+  let pageRow = (url, index, pages) => {
+    let up = document.createElement("button");
+    up.type = "button";
+    up.className = "button";
+    up.textContent = "↑";
+    up.disabled = index == 0;
+    up.setAttribute("aria-label", `Move ${url} up`);
+    up.addEventListener("click", () => {
+      let copy = [...pages];
+      [copy[index - 1], copy[index]] = [copy[index], copy[index - 1]];
+      save(copy);
+    });
+    let order = document.createElement("span");
+    order.className = "page-order";
+    order.append(up);
+    return siteRow(url, order, () => save(pages.filter((_, i) => i != index)));
+  };
+
+  $("#startup-add-form").addEventListener("submit", event => {
+    event.preventDefault();
+    let input = $("#startup-add");
+    let url = TwoTonedStartPages.clean(input.value);
+    let pages = TwoTonedStartPages.pages();
+    if (!url) {
+      status.textContent = "That doesn't look like a web address. Try something like youtube.com.";
+      return;
+    }
+    if (pages.length >= TwoTonedStartPages.MAX_PAGES) {
+      status.textContent = `You can have up to ${TwoTonedStartPages.MAX_PAGES} pages.`;
+      return;
+    }
+    save([...pages, url]);
+    input.value = "";
+    if (TwoTonedStartPages.mode() != "pages") {
+      TwoTonedStartPages.setMode("pages");
+    }
+  });
+
+  $("#startup-use-open").addEventListener("click", () => {
+    let win = Services.wm.getMostRecentWindow("navigator:browser");
+    let urls = (win?.gBrowser?.tabs ?? [])
+      .map(tab => tab.linkedBrowser.currentURI.spec)
+      .map(url => TwoTonedStartPages.clean(url))
+      .filter(url => url && /^https?:/.test(url));
+    if (!urls.length) {
+      status.textContent = "None of the tabs in this window are web pages.";
+      return;
+    }
+    let pages = TwoTonedStartPages.setPages(urls);
+    TwoTonedStartPages.setMode("pages");
+    status.textContent = `The list is now the ${pages.length == 1 ? "page" : `${pages.length} pages`} open in this window.`;
+  });
+
+  updaters.push(() => {
+    let current = TwoTonedStartPages.mode();
+    mode.value = current;
+    $("#startup-mode-hint").textContent = hints[current];
+    $("#startup-pages-row").hidden = current != "pages";
+    let pages = TwoTonedStartPages.pages();
+    list.replaceChildren(...pages.map((url, i) => pageRow(url, i, pages)));
+  });
+}
+
 function initNewTab(updaters) {
   updaters.push(
     bindSwitch(
@@ -1636,7 +1574,66 @@ function initExport() {
   });
 }
 
+// ---- Sections ----
+
+/**
+ * Turns each section's heading into a button that opens and closes it. All
+ * start closed; a link to a section or something in it (about:twotoned#safety)
+ * opens that one and scrolls to it.
+ */
+function initSections() {
+  let sections = [...document.querySelectorAll("main > section")];
+  let all = $("#sections-toggle-all");
+  let updateAll = () => {
+    let anyClosed = sections.some(s => s.classList.contains("collapsed"));
+    all.textContent = anyClosed ? "Open all" : "Close all";
+  };
+  for (let section of sections) {
+    let heading = section.querySelector(":scope > h2");
+    let body = document.createElement("div");
+    body.className = "section-body";
+    body.id = `${section.id}-body`;
+    while (heading.nextSibling) {
+      body.append(heading.nextSibling);
+    }
+    section.append(body);
+    let button = document.createElement("button");
+    button.className = "section-toggle";
+    button.setAttribute("aria-controls", body.id);
+    button.append(...heading.childNodes);
+    heading.append(button);
+    button.addEventListener("click", () => setOpen(section, section.classList.contains("collapsed")));
+    setOpen(section, false);
+  }
+
+  function setOpen(section, open) {
+    section.classList.toggle("collapsed", !open);
+    section.querySelector(".section-toggle").setAttribute("aria-expanded", open);
+    updateAll();
+  }
+  all.addEventListener("click", () => {
+    let open = sections.some(s => s.classList.contains("collapsed"));
+    for (let section of sections) {
+      setOpen(section, open);
+    }
+  });
+  updateAll();
+
+  let openFromHash = () => {
+    let id = decodeURIComponent(location.hash.slice(1));
+    let target = id ? document.getElementById(id) : null;
+    let section = target?.closest("main > section");
+    if (section) {
+      setOpen(section, true);
+      target.scrollIntoView({ block: "start" });
+    }
+  };
+  window.addEventListener("hashchange", openFromHash);
+  openFromHash();
+}
+
 function init() {
+  initSections();
   let updaters = [];
 
   updaters.push(
@@ -1811,6 +1808,7 @@ function init() {
   initSites();
   initSearch(updaters);
   initCustomizations(updaters);
+  initStartup(updaters);
   initNewTab(updaters);
   initMenu(updaters);
   initAccount();
@@ -1823,6 +1821,7 @@ function init() {
 
   const watched = [
     "twotoned.",
+    "browser.startup.",
     "sidebar.verticalTabs",
     "network.trr.mode",
     "privacy.sanitize.sanitizeOnShutdown",

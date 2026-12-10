@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src chrome: resource:; img-src chrome: data:; style-src chrome:; object-src 'none'"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <title>Welcome to TwoToned</title>
+    <link rel="icon" href="chrome://browser/content/twotoned/logo.svg" />
+    <link rel="stylesheet" href="chrome://browser/content/twotoned/settings.css" />
+    <link rel="stylesheet" href="chrome://browser/content/twotoned/brand.css" />
+    <link rel="stylesheet" href="chrome://browser/content/twotoned/welcome.css" />
+    <script type="module" src="chrome://browser/content/twotoned/welcome.mjs"></script>
+  </head>
+  <body>
+    <main class="welcome">
+      <ol class="steps" aria-label="Steps">
+        <li data-for="hello"></li>
+        <li data-for="look"></li>
+        <li data-for="start"></li>
+        <li data-for="safety"></li>
+        <li data-for="done"></li>
+      </ol>
+
+      <section class="step" id="hello" aria-labelledby="hello-heading">
+        <img src="chrome://browser/content/twotoned/logo.svg" alt="" width="72" height="72" class="hero-logo" />
+        <h1 id="hello-heading">Welcome to TwoToned</h1>
+        <p class="lead">A privacy-first browser built on Firefox. Trackers are blocked, connections are
+          encrypted, and nothing about your browsing is sent to us.</p>
+        <p class="subtle">Let's set up a few things. It takes about a minute, and you can skip it.</p>
+        <div class="actions">
+          <button type="button" class="button" data-close>Skip</button>
+          <button type="button" class="button primary" data-next>Get started</button>
+        </div>
+      </section>
+
+      <section class="step" id="look" aria-labelledby="look-heading" hidden>
+        <h1 id="look-heading">Make it yours</h1>
+        <p class="subtle">Changes show right away.</p>
+        <div class="card">
+          <div class="row">
+            <div class="label"><span class="title" id="mode-label">Mode</span>
+              <span class="subtle">Websites follow this too, when they support it.</span></div>
+            <div class="segmented" role="radiogroup" aria-labelledby="mode-label">
+              <button type="button" role="radio" data-mode="dark">Dark</button>
+              <button type="button" role="radio" data-mode="light">Light</button>
+            </div>
+          </div>
+          <div class="row column">
+            <div class="label"><span class="title" id="accent-label">Accent color</span>
+              <span class="subtle">For the address bar, the selected tab and buttons.</span></div>
+            <div class="swatches" id="accent-swatches" role="radiogroup" aria-labelledby="accent-label"></div>
+          </div>
+          <div class="row">
+            <div class="label"><span class="title" id="tabs-label">Tabs</span>
+              <span class="subtle">In a sidebar on the left, or along the top.</span></div>
+            <div class="segmented" role="radiogroup" aria-labelledby="tabs-label">
+              <button type="button" role="radio" data-tabs="vertical">Vertical</button>
+              <button type="button" role="radio" data-tabs="horizontal">Horizontal</button>
+            </div>
+          </div>
+        </div>
+        <div class="actions">
+          <button type="button" class="button" data-back>Back</button>
+          <button type="button" class="button primary" data-next>Next</button>
+        </div>
+      </section>
+
+      <section class="step" id="start" aria-labelledby="start-heading" hidden>
+        <h1 id="start-heading">When TwoToned starts</h1>
+        <p class="subtle">What should open each time you start the browser?</p>
+        <div class="card choices" role="radiogroup" aria-labelledby="start-heading">
+          <label class="choice"><input type="radio" name="start" value="restore" />
+            <span><span class="title">Your tabs from last time</span>
+              <span class="subtle">Pick up where you left off.</span></span></label>
+          <label class="choice"><input type="radio" name="start" value="newtab" />
+            <span><span class="title">The new tab page</span>
+              <span class="subtle">A fresh start with search and your shortcuts.</span></span></label>
+          <label class="choice"><input type="radio" name="start" value="pages" />
+            <span><span class="title">Pages you choose</span>
+              <span class="subtle">Like your email, YouTube or GitHub, each in its own tab.</span></span></label>
+          <div id="start-pages" hidden>
+            <ul class="site-list" id="start-pages-list" data-empty="No pages yet."></ul>
+            <form class="add-row" id="start-add-form">
+              <input type="text" class="text" id="start-add" placeholder="An address, like youtube.com"
+                     aria-label="Address of a page to open when TwoToned starts" autocomplete="off" spellcheck="false" />
+              <button type="submit" class="button">Add</button>
+            </form>
+            <span class="subtle" id="start-status" role="status"></span>
+          </div>
+        </div>
+        <div class="actions">
+          <button type="button" class="button" data-back>Back</button>
+          <button type="button" class="button primary" data-next>Next</button>
+        </div>
+      </section>
+
+      <section class="step" id="safety" aria-labelledby="safety-heading" hidden>
+        <h1 id="safety-heading">Safety checks</h1>
+        <p class="lead">Already on: warnings for dangerous sites, lookalike addresses and brand-new sites,
+          and risky downloads held until you choose. These checks happen on your computer.</p>
+        <p class="subtle">Optional: add a free key from one or more of these services, and sites that
+          aren't well known are also checked with them before they open. Only the site's address is
+          sent. You can skip this and add keys later.</p>
+        <div class="card" id="safety-services"></div>
+        <div class="actions">
+          <button type="button" class="button" data-back>Back</button>
+          <button type="button" class="button primary" data-next>Next</button>
+        </div>
+      </section>
+
+      <section class="step" id="done" aria-labelledby="done-heading" hidden>
+        <img src="chrome://browser/content/twotoned/logo.svg" alt="" width="56" height="56" class="hero-logo" />
+        <h1 id="done-heading">You're all set</h1>
+        <p class="lead">You can change any of this, and much more, any time in TwoToned Settings: from the
+          TwoToned menu (the three dots at the top right), or by typing about:twotoned in the address bar.</p>
+        <div class="actions">
+          <button type="button" class="button" data-close>Close</button>
+          <button type="button" class="button primary" id="open-settings">Open TwoToned Settings</button>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
