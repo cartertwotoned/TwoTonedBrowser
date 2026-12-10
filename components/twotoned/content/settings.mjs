@@ -1632,8 +1632,60 @@ function initSections() {
   openFromHash();
 }
 
+/**
+ * The search field at the top: shows only the settings whose text matches
+ * every word typed, with their sections open. Clearing it (or Escape) puts
+ * the sections back as they were.
+ */
+function initSettingsSearch() {
+  let input = $("#settings-search");
+  let main = $("main");
+  let sections = [...document.querySelectorAll("main > section")];
+  let textOf = el =>
+    [el.textContent, ...[...el.querySelectorAll("[placeholder], [aria-label], [title]")].flatMap(e => [
+      e.getAttribute("placeholder"),
+      e.getAttribute("aria-label"),
+      e.getAttribute("title"),
+    ])]
+      .join(" ")
+      .toLowerCase();
+  let search = () => {
+    let words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+    main.classList.toggle("searching", words.length > 0);
+    let found = 0;
+    for (let section of sections) {
+      // A match on the section's name, or on data-search (other words people
+      // might search for, like "startup"), shows the whole section, unless
+      // some of its settings match on their own: then only those.
+      let heading = textOf(section.querySelector(":scope > h2")) + " " + (section.dataset.search ?? "");
+      let children = [...section.querySelector(".section-body").children];
+      let matches = text => !words.length || words.every(word => text.includes(word));
+      let own = children.map(child => matches(textOf(child)));
+      let whole = !own.some(Boolean) && matches(heading);
+      let shown = 0;
+      children.forEach((child, i) => {
+        let match = own[i] || whole;
+        child.classList.toggle("search-miss", !match);
+        shown += match;
+      });
+      section.classList.toggle("search-miss", !shown);
+      found += shown > 0;
+    }
+    $("#search-empty").hidden = !words.length || found > 0;
+  };
+  input.addEventListener("input", search);
+  input.addEventListener("keydown", event => {
+    if (event.key == "Escape" && input.value) {
+      event.preventDefault();
+      input.value = "";
+      search();
+    }
+  });
+}
+
 function init() {
   initSections();
+  initSettingsSearch();
   let updaters = [];
 
   updaters.push(

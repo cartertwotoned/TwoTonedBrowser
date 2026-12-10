@@ -28,9 +28,12 @@
 
     <main>
       <div class="sections-bar">
+        <input type="search" class="text" id="settings-search" placeholder="Search settings"
+               aria-label="Search settings" autocomplete="off" spellcheck="false" />
         <button id="sections-toggle-all" class="button">Open all</button>
       </div>
-      <section id="appearance" aria-labelledby="appearance-heading">
+      <p class="subtle" id="search-empty" role="status" hidden>No settings match that.</p>
+      <section id="appearance" data-search="theme colour color accent dark light mode glow" aria-labelledby="appearance-heading">
         <h2 id="appearance-heading">Appearance</h2>
 
         <div class="row">
@@ -120,7 +123,7 @@
         </div>
       </section>
 
-      <section id="startup" aria-labelledby="startup-heading">
+      <section id="startup" data-search="startup launch open on start homepage home page restore session tabs from last time" aria-labelledby="startup-heading">
         <h2 id="startup-heading">When TwoToned starts</h2>
         <div class="row">
           <div class="label">
@@ -145,7 +148,7 @@
         </div>
       </section>
 
-      <section id="newtab" aria-labelledby="newtab-heading">
+      <section id="newtab" data-search="new tab page homepage background wallpaper" aria-labelledby="newtab-heading">
         <h2 id="newtab-heading">New tab</h2>
         <div class="row">
           <div class="label">
@@ -210,7 +213,7 @@
         </div>
       </section>
 
-      <section id="tabs" aria-labelledby="tabs-heading">
+      <section id="tabs" data-search="vertical horizontal sidebar sleep unload" aria-labelledby="tabs-heading">
         <h2 id="tabs-heading">Tabs</h2>
         <div class="row">
           <div class="label">
@@ -287,7 +290,7 @@
         </div>
       </section>
 
-      <section id="video" aria-labelledby="video-heading">
+      <section id="video" data-search="picture in picture pip popout pop out" aria-labelledby="video-heading">
         <h2 id="video-heading">Video pop-out</h2>
         <p class="section-intro">Pop a video out into a small window that stays on top while you use other tabs and
           apps. Use Pop out video in the TwoToned menu or the search box, or set a shortcut in Shortcuts.</p>
@@ -321,7 +324,7 @@
         </div>
       </section>
 
-      <section id="search" aria-labelledby="search-heading">
+      <section id="search" data-search="spotlight command bar search engine calculator" aria-labelledby="search-heading">
         <h2 id="search-heading">Search box</h2>
         <div class="row">
           <div class="label">
@@ -624,7 +627,7 @@
         </div>
       </section>
 
-      <section id="lock" aria-labelledby="lock-heading">
+      <section id="lock" data-search="password passcode lock touch id" aria-labelledby="lock-heading">
         <h2 id="lock-heading">App lock</h2>
 
         <div class="row">
@@ -712,7 +715,7 @@
         </div>
       </section>
 
-      <section id="safety" aria-labelledby="safety-heading">
+      <section id="safety" data-search="phishing malware scam dangerous lookalike downloads" aria-labelledby="safety-heading">
         <h2 id="safety-heading">Safety</h2>
 
         <div class="row">
@@ -786,7 +789,7 @@
         </div>
       </section>
 
-      <section id="sitecheck" aria-labelledby="sitecheck-heading">
+      <section id="sitecheck" data-search="api key keys google safe browsing virustotal urlhaus" aria-labelledby="sitecheck-heading">
         <h2 id="sitecheck-heading">Site checks with your own keys</h2>
         <p class="subtle intro">
           Optional. Add a free key from any of these services and TwoToned checks each site you open
@@ -845,7 +848,7 @@
         </div>
       </section>
 
-      <section id="account" aria-labelledby="account-heading">
+      <section id="account" data-search="sync firefox account" aria-labelledby="account-heading">
         <h2 id="account-heading">Firefox account</h2>
         <div class="row">
           <div class="label">
@@ -867,7 +870,7 @@
         </div>
       </section>
 
-      <section id="data" aria-labelledby="data-heading">
+      <section id="data" data-search="cookies history clear cache" aria-labelledby="data-heading">
         <h2 id="data-heading">Saved data</h2>
         <p class="subtle section-intro">Everything TwoToned keeps on this computer. None of it is uploaded.</p>
 
@@ -893,7 +896,7 @@
         <p class="subtle data-status" id="data-status" role="status"></p>
       </section>
 
-      <section id="export" aria-labelledby="export-heading">
+      <section id="export" data-search="backup restore import export" aria-labelledby="export-heading">
         <h2 id="export-heading">Export and import</h2>
 
         <div class="row column">
@@ -948,7 +951,7 @@
         </div>
       </section>
 
-      <section id="sites" aria-labelledby="sites-heading">
+      <section id="sites" data-search="trusted sites exceptions" aria-labelledby="sites-heading">
         <h2 id="sites-heading">Sites</h2>
 
         <div class="row column">
@@ -994,7 +997,7 @@
         </div>
       </section>
 
-      <section id="shortcuts" aria-labelledby="shortcuts-heading">
+      <section id="shortcuts" data-search="keyboard shortcuts keys hotkeys" aria-labelledby="shortcuts-heading">
         <h2 id="shortcuts-heading">Shortcuts</h2>
         <div class="row column">
           <div class="label">

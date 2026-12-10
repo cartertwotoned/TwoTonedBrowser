@@ -100,6 +100,7 @@ h2 + .row,
 /* Sections open and close from their heading; all start closed. */
 .sections-bar {
   display: flex;
+  gap: 10px;
   justify-content: flex-end;
   margin: -12px 0 12px;
 }
@@ -832,4 +833,38 @@ section.collapsed > .section-body {
 
 #startup-status:empty {
   display: none;
+}
+
+/* Search settings: matching settings only, with their sections open. */
+#settings-search {
+  flex: 1;
+}
+
+main.searching #sections-toggle-all {
+  display: none;
+}
+
+main.searching section.collapsed > .section-body {
+  display: block;
+}
+
+main.searching section.collapsed {
+  padding-bottom: 8px;
+}
+
+main.searching section.collapsed h2 {
+  margin-bottom: 4px;
+}
+
+main.searching .section-toggle::after {
+  visibility: hidden;
+}
+
+.search-miss {
+  display: none !important;
+}
+
+#search-empty {
+  text-align: center;
+  margin: 24px 0;
 }

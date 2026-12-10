@@ -87,6 +87,11 @@ function initLook() {
     layout => Services.prefs.setBoolPref("sidebar.verticalTabs", layout == "vertical")
   );
   updaters.push(buildSwatches($("#accent-swatches"), PREFS.color, DEFAULTS.color));
+  updaters.push(buildSwatches($("#secondary-swatches"), PREFS.secondary, DEFAULTS.secondary));
+  updaters.push(() => {
+    // Hidden if the two-tone highlight was turned off in Settings.
+    $("#secondary-row").hidden = !Services.prefs.getBoolPref(PREFS.twoTone, true);
+  });
   updaters.push(() => {
     let root = document.documentElement;
     let accent = getColor(PREFS.color, DEFAULTS.color);

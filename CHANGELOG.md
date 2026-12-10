@@ -7,15 +7,15 @@ version number when releasing.
 
 ## Unreleased
 
-- A short welcome tour on first launch: pick your mode, accent color, tab
+- A short welcome tour on first launch: pick your mode, accent colors, tab
   layout and what opens at startup, and optionally add keys for the online
   safety checks. Everything can be changed later in TwoToned Settings.
 - Choose what opens when TwoToned starts: your tabs from last time, the new
   tab page, or a list of pages you pick (Settings › When TwoToned starts).
 - Rename accounts by right-clicking them in the TwoToned menu, including the
   main account.
-- TwoToned Settings sections can be opened and closed, and start closed, so
-  the page is easier to find your way around.
+- TwoToned Settings sections can be opened and closed, and start closed, and
+  a search bar at the top finds any setting.
 - Dark websites no longer invert colorful small images like profile pictures
   and avatars. Icons are still adjusted so they stay visible.
 - Built on Firefox 162.

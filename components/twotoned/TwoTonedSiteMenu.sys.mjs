@@ -239,7 +239,7 @@ export const TwoTonedSiteMenu = {
         return [
           button(item.label, () => {
             close();
-            openSettings(win, "#sites");
+            openSettings(win);
           }),
         ];
       case "history":
