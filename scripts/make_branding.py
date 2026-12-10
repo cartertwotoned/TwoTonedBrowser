@@ -172,6 +172,36 @@ def wordmark_svg(fill):
     )
 
 
+GITHUB = "https://github.com/cartertwotoned/TwoTonedBrowser"
+
+
+def write_branding_nsi(path):
+    """Names and links the Windows installer shows. BrandFullName is also the
+    install folder (Program Files\\TwoToned Browser) and the shortcut name."""
+    latest = f"{GITHUB}/releases/latest"
+    values = {
+        "BrandFullNameInternal": FULL_NAME,
+        "BrandFullName": FULL_NAME,
+        "CompanyName": VENDOR,
+        "URLInfoAbout": GITHUB,
+        "HelpLink": f"{GITHUB}/issues",
+        "URLStubDownloadX86": latest,
+        "URLStubDownloadAMD64": latest,
+        "URLStubDownloadAArch64": latest,
+        "URLManualDownload": latest,
+        "URLSystemRequirements": GITHUB,
+    }
+    lines = []
+    for line in path.read_text().splitlines():
+        parts = line.split(None, 2)
+        if len(parts) == 3 and parts[0] == "!define" and parts[1] in values:
+            line = f'!define {parts[1]} "{values.pop(parts[1])}"'
+        lines.append(line)
+    if values:
+        raise SystemExit(f"branding.nsi is missing: {', '.join(values)}")
+    path.write_text("\n".join(lines) + "\n")
+
+
 def main():
     upstream = Path(sys.argv[1]) / "browser" / "branding" / "unofficial"
     if OUT.exists():
@@ -202,6 +232,7 @@ def main():
         "# file, You can obtain one at http://mozilla.org/MPL/2.0/.\n\n"
         f"MOZ_APP_DISPLAYNAME={DISPLAY_NAME}\nMOZ_MACBUNDLE_ID={BUNDLE_ID}\n"
     )
+    write_branding_nsi(OUT / "branding.nsi")
     ftl = OUT / "locales" / "en-US" / "brand.ftl"
     text = ftl.read_text()
     for key, value in [
