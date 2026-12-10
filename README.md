@@ -167,7 +167,8 @@ that moves to it. Merging that pull request (or any change to `VERSION` on
 `scripts/release.sh` on a Mac, which builds the Mac version, adds the Windows
 installer from GitHub, checks the Mac app contains nothing from the computer it
 was built on, signs the update feed and, after confirmation, publishes the
-release. (Set the repository variable `BUILD_MAC` to `true` to build the Mac
+release. Its release notes come from that version's section of `CHANGELOG.md`,
+so add one before releasing. (Set the repository variable `BUILD_MAC` to `true` to build the Mac
 version on GitHub too and publish from there instead.)
 
 Each release carries `update.json`, signed with an Ed25519 key that only the

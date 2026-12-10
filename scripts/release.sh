@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Publishes a TwoToned release from the maintainer's Mac:
-#   1. checks the repo is clean and pushed, and the version isn't released yet
+#   1. checks the repo is clean and pushed, the version isn't released yet,
+#      and CHANGELOG.md has a section for it (used as the release notes)
 #   2. builds the Mac version here (skip with --skip-build)
 #   3. downloads the Windows installer GitHub built for this same commit
 #      (the Release workflow; skip with --mac-only)
@@ -45,6 +46,7 @@ commit="$(git rev-parse HEAD)"
 if gh release view "$tag" >/dev/null 2>&1; then
   fail "$tag is already released; raise VERSION first"
 fi
+bash "$TT_REPO/scripts/release-notes.sh" "$version" >/dev/null || fail "add the changes for $version to CHANGELOG.md"
 
 # 2. Build the Mac version.
 if [[ "$skip_build" == 0 ]]; then
@@ -103,9 +105,11 @@ assets=(--asset "macos-arm64=$out/TwoToned-$version-macos-arm64.dmg")
 [[ -f "$out/TwoToned-$version-windows-x64-setup.exe" ]] && assets+=(--asset "windows-x64=$out/TwoToned-$version-windows-x64-setup.exe")
 TWOTONED_UPDATE_KEY="" "$venv/bin/python" "$TT_REPO/scripts/sign-update.py" --key "$key" --out "$out" "${assets[@]}"
 
-notes="TwoToned $version, built on Firefox $FIREFOX_VERSION, for Macs with Apple Silicon. The app is unsigned: see the README for how to open it the first time."
+# Release notes: this version's section of CHANGELOG.md.
 if [[ -f "$out/TwoToned-$version-windows-x64-setup.exe" ]]; then
-  notes+=$'\n\nThe Windows installer is experimental and not supported yet.'
+  notes="$(bash "$TT_REPO/scripts/release-notes.sh" "$version" --windows)"
+else
+  notes="$(bash "$TT_REPO/scripts/release-notes.sh" "$version")"
 fi
 
 # 6. Publish after you confirm, then check what's online matches.

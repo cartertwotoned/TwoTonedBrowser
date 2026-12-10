@@ -130,4 +130,4 @@ jobs:
           gh release create "v$v" out/* \
             --target "$GITHUB_SHA" \
             --title "TwoToned $v" \
-            --notes "TwoToned $v, built on Firefox $(cat firefox-version.txt), for Macs with Apple Silicon. The app is unsigned: see the README for how to open it the first time.$(compgen -G 'out/*-windows-x64-setup.exe' >/dev/null && printf '\n\nThe Windows installer is experimental and not supported yet.')"
+            --notes "$(bash scripts/release-notes.sh "$v" $(compgen -G 'out/*-windows-x64-setup.exe' >/dev/null && echo --windows))"

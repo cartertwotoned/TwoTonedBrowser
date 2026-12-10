@@ -1,0 +1,33 @@
+# Changelog
+
+What changed in each TwoToned Browser release. `scripts/release.sh` uses the
+section for the version being released as its release notes, so add one before
+releasing.
+
+## 1.0.1
+
+- Windows: the installer now calls the app TwoToned Browser everywhere: in its
+  title, the install folder (`C:\Program Files\TwoToned Browser`), the Start menu
+  and desktop shortcuts, and the list of installed apps. It used Firefox's
+  placeholder name before. If you installed 1.0.0 on Windows, uninstall it first;
+  your browsing data is kept.
+- Mac: no changes apart from the version number. Update from inside the browser.
+
+## 1.0.0
+
+The first release of TwoToned Browser, a privacy-first browser built on Firefox.
+
+- Private by default: Mozilla telemetry and sponsored content removed, strict
+  tracking and fingerprinting protection, uBlock Origin, encrypted connections and
+  encrypted DNS, and cookies cleared when you close the browser except for sites
+  you trust.
+- Safety warnings for dangerous sites, lookalike addresses and brand-new sites,
+  checked on your computer, and downloads from risky sites held until you choose.
+- Burner tabs, site notes, accounts, sleeping tabs and video pop-out.
+- One search box for addresses, open tabs, bookmarks, history, notes, actions,
+  sums and conversions.
+- Dark and light modes, accent colors, dark websites and a custom new tab page.
+- Optional app lock and optional Claude support, both off by default.
+- Signed updates from inside the browser, with backups and rollback.
+
+See the [README](https://github.com/cartertwotoned/TwoTonedBrowser#readme) for the full list.
