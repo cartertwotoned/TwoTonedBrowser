@@ -9,7 +9,8 @@
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
-  PictureInPicture: "resource://gre/modules/PictureInPicture.sys.mjs",
+  PictureInPicture:
+    "moz-src:///toolkit/components/pictureinpicture/PictureInPicture.sys.mjs",
 });
 
 // Firefox's own prefs, shown in Settings › Video pop-out.

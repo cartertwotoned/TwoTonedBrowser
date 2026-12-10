@@ -2,7 +2,18 @@
 
 What changed in each TwoToned Browser release. `scripts/release.sh` uses the
 section for the version being released as its release notes, so add one before
-releasing.
+releasing. Changes not released yet go under Unreleased; rename it to the
+version number when releasing.
+
+## Unreleased
+
+- Built on Firefox 162.
+- Windows: the app now includes the Microsoft C++ runtime it needs, so it
+  installs and starts on PCs that don't already have it. Before, the installer
+  stopped at the last step with an error that MSVCP140.dll was missing.
+- Video pop-out finds videos more reliably, including ones in embedded players
+  and ones playing without sound, and the app lock closes popped-out videos
+  when it locks.
 
 ## 1.0.1
 
