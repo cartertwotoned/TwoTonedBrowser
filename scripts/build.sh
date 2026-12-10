@@ -11,6 +11,15 @@ fi
 PYTHON="${PYTHON:-$(command -v python3.12 || command -v python3)}"
 export MOZCONFIG="$TT_REPO/mozconfigs/$TT_TARGET"
 cd "$TT_SRC"
+# The build folder is shared between Firefox versions. Files generated for the
+# old version aren't always regenerated, so start clean when Firefox changes.
+built_for="$TT_OBJDIR/.twotoned-firefox-version"
+if [[ -d "$TT_OBJDIR" && "$(cat "$built_for" 2>/dev/null)" != "$FIREFOX_VERSION" ]]; then
+  echo "Firefox version changed: removing the old build folder for a clean build"
+  rm -rf "${TT_OBJDIR:?}"
+fi
+mkdir -p "$TT_OBJDIR"
+echo "$FIREFOX_VERSION" > "$built_for"
 "$PYTHON" ./mach --no-interactive build
 "$PYTHON" ./mach --no-interactive package
 if [[ "$TT_TARGET" == macos-* ]]; then

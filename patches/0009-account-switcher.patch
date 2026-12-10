@@ -1,6 +1,6 @@
 --- a/toolkit/components/contextualidentity/ContextualIdentityService.sys.mjs
 +++ b/toolkit/components/contextualidentity/ContextualIdentityService.sys.mjs
-@@ -691,6 +691,21 @@
+@@ -478,6 +478,21 @@
        }
      } catch (e) {}
  
@@ -19,12 +19,12 @@
 +      }
 +    } catch (e) {}
 +
-     let result = this.getSiteAssociation(host);
-     if (result) {
-       return result;
+     return this.getSiteAssociation(host) || baselineUserContextId;
+   },
+ 
 --- a/browser/modules/URILoadingHelper.sys.mjs
 +++ b/browser/modules/URILoadingHelper.sys.mjs
-@@ -912,6 +912,11 @@
+@@ -922,6 +922,11 @@
          if (userContextId >= 0x70000000 && userContextId < 0x7f000000) {
            continue;
          }

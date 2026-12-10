@@ -36,16 +36,16 @@
  downloads-unblock-content-analysis-override = This decision can only be overridden by your organization.
 --- a/toolkit/components/downloads/DownloadIntegration.sys.mjs
 +++ b/toolkit/components/downloads/DownloadIntegration.sys.mjs
-@@ -18,6 +18,8 @@
- ChromeUtils.defineESModuleGetters(lazy, {
+@@ -19,6 +19,8 @@
    AsyncShutdown: "resource://gre/modules/AsyncShutdown.sys.mjs",
-   ContentAnalysisUtils: "resource://gre/modules/ContentAnalysisUtils.sys.mjs",
+   ContentAnalysisUtils:
+     "moz-src:///toolkit/components/contentanalysis/ContentAnalysisUtils.sys.mjs",
 +  // TwoToned: download quarantine
 +  TwoTonedDownloads: "resource:///modules/twotoned/TwoTonedDownloads.sys.mjs",
    DeferredTask: "resource://gre/modules/DeferredTask.sys.mjs",
    DownloadSpamProtection:
      "moz-src:///browser/components/downloads/DownloadSpamProtection.sys.mjs",
-@@ -462,7 +464,21 @@
+@@ -463,7 +465,21 @@
     *              string if the reason is unknown.
     *   }
     */
