@@ -6,3 +6,7 @@ ac_add_options --disable-maintenance-service
 # into the work folder, instead of whatever else is installed. Release source
 # doesn't do this by default.
 ac_add_options --enable-bootstrap
+# Ship Microsoft's C++ runtime (msvcp140.dll, vcruntime140.dll) with the app.
+# Firefox only does this by default on Mozilla's build servers; without it the
+# app won't start on PCs that don't already have the Visual C++ runtime.
+ac_add_options --with-redist

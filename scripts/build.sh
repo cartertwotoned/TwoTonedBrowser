@@ -31,3 +31,13 @@ if [[ "$TT_TARGET" == windows-* ]] && ! compgen -G "$TT_WORK/dist/*.installer.ex
   echo "The build finished but made no installer (.installer.exe). Check the packaging output above for NSIS errors." >&2
   exit 1
 fi
+# The app needs Microsoft's C++ runtime next to it (--with-redist in the
+# mozconfig); without it, it won't start on PCs that don't have it installed.
+if [[ "$TT_TARGET" == windows-* ]]; then
+  for dll in msvcp140.dll vcruntime140.dll vcruntime140_1.dll; do
+    if [[ ! -f "$TT_OBJDIR/dist/bin/$dll" ]]; then
+      echo "The build is missing $dll, so the app wouldn't start on most PCs. Check --with-redist in mozconfigs/windows-x64." >&2
+      exit 1
+    fi
+  done
+fi
