@@ -119,23 +119,12 @@ def write_icns(path):
 
 
 def write_assets_car(path):
-    """macOS 26+ prefers the compiled asset catalog over the .icns file."""
+    """The macOS 26+ icon: branding/source/AppIcon.icon (an Icon Composer
+    document, made by branding/source/design_mac_icon.py) compiled to an asset
+    catalog. It has light, dark, clear and tinted looks. Older macOS versions
+    use firefox.icns. Needs Xcode 26 or later."""
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
-        appiconset = tmp / "Assets.xcassets" / "AppIcon.appiconset"
-        appiconset.mkdir(parents=True)
-        (tmp / "Assets.xcassets" / "Contents.json").write_text('{"info":{"version":1,"author":"xcode"}}')
-        images = []
-        for s in [16, 32, 128, 256, 512]:
-            for scale in (1, 2):
-                fname = f"icon_{s}x{s}@{scale}x.png"
-                icon(s * scale, mac=True).save(appiconset / fname)
-                images.append(
-                    f'{{"idiom":"mac","size":"{s}x{s}","scale":"{scale}x","filename":"{fname}"}}'
-                )
-        (appiconset / "Contents.json").write_text(
-            '{"images":[' + ",".join(images) + '],"info":{"version":1,"author":"xcode"}}'
-        )
         out = tmp / "out"
         out.mkdir()
         subprocess.run(
@@ -143,7 +132,7 @@ def write_assets_car(path):
                 "xcrun", "actool", "--compile", str(out), "--platform", "macosx",
                 "--minimum-deployment-target", "10.15", "--app-icon", "AppIcon",
                 "--output-partial-info-plist", str(tmp / "partial.plist"),
-                str(tmp / "Assets.xcassets"),
+                str(SRC_ART / "AppIcon.icon"),
             ],
             check=True, stdout=subprocess.DEVNULL,
         )
