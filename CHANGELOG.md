@@ -5,16 +5,13 @@ section for the version being released as its release notes, so add one before
 releasing. Changes not released yet go under Unreleased; rename it to the
 version number when releasing.
 
-## Unreleased
+## 1.2.0
 
 - A fourth choice for when TwoToned starts: your tabs from last time plus
   the pages you choose. A page only opens if no tab already shows it, so they
   don't pile up over restarts. The startup choice and pages now sync too.
 - No more "place your bookmarks here" strip under the address bar: the
   bookmarks toolbar stays hidden until it has a bookmark.
-- The daily Firefox update check now opens an issue naming the TwoToned
-  patch that no longer fits a new Firefox, instead of failing quietly, and
-  keeps trying each day until it can open the update pull request.
 - Site account tabs use your second color instead of orange, and follow it
   when you change it. You can still pick a color for each account in
   Settings › Sites, and go back with "Use second color".
@@ -36,6 +33,9 @@ version number when releasing.
   encrypted DNS), so the two can't disagree.
 - After signing in to your Mozilla account, TwoToned shows your Sync settings
   instead of Mozilla's page saying you're not using Firefox.
+- For maintainers: the daily Firefox update check now opens an issue naming the TwoToned
+  patch that no longer fits a new Firefox, instead of failing quietly, and
+  keeps trying each day until it can open the update pull request.
 
 ## 1.1.0
 
