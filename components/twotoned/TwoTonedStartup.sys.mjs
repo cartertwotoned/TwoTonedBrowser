@@ -7,6 +7,7 @@
  * (patches/0006-twotoned-component.patch) to run before the first window.
  */
 
+import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { TwoTonedAccent } from "resource:///modules/twotoned/TwoTonedAccent.sys.mjs";
 import { TwoTonedAccounts } from "resource:///modules/twotoned/TwoTonedAccounts.sys.mjs";
 import { TwoTonedBurner } from "resource:///modules/twotoned/TwoTonedBurner.sys.mjs";
@@ -50,6 +51,42 @@ export const TwoTonedStartup = {
     this._registerActors();
     TwoTonedSiteMenu.createWidget();
     TwoTonedUpdater.init();
+    if (AppConstants.platform == "win") {
+      Services.tm.idleDispatchToMainThread(() => this._ensureStartMenuShortcut().catch(console.error));
+    }
+  },
+
+  /**
+   * Windows: makes sure the Start menu has a TwoToned shortcut, so searching
+   * for TwoToned finds the normal browser and not only TwoToned Private
+   * Browsing. The installer makes one, but it can go missing. Checked once
+   * per install, so a shortcut you delete on purpose stays deleted.
+   */
+  async _ensureStartMenuShortcut() {
+    const CHECKED = "twotoned.windows.startMenuChecked";
+    if (Services.prefs.getBoolPref(CHECKED, false) || Services.sysinfo.getProperty("hasWinPackageId")) {
+      return;
+    }
+    let shell = Cc["@mozilla.org/browser/shell-service;1"].getService(Ci.nsIWindowsShellService);
+    let taskbar = Cc["@mozilla.org/windows-taskbar;1"].getService(Ci.nsIWinTaskbar);
+    if (!(await shell.hasPinnableShortcut(taskbar.defaultGroupId, false))) {
+      let exe = Services.dirsvc.get("XREExeF", Ci.nsIFile);
+      let [description] = await new Localization(["branding/brand.ftl", "browser/browser.ftl"], true).formatValues([
+        "browser-shortcut-description",
+      ]);
+      // Named as the installer names it (MOZ_APP_DISPLAYNAME).
+      await shell.createShortcut(
+        exe,
+        [],
+        description,
+        exe,
+        0,
+        taskbar.defaultGroupId,
+        "Programs",
+        AppConstants.MOZ_APP_DISPLAYNAME_DO_NOT_USE + ".lnk"
+      );
+    }
+    Services.prefs.setBoolPref(CHECKED, true);
   },
 
   _registerActors() {

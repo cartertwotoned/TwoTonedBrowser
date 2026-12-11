@@ -58,6 +58,12 @@ pref("twotoned.permissions.expireHours", 168);
 // Per-site choices from the TwoToned menu (comma-separated base domains).
 pref("twotoned.sites.relaxed", "");
 pref("twotoned.sites.fixed", "");
+// Trusted sites and their toggles, mirrored from site permissions so they sync.
+pref("twotoned.sites.synced", "");
+// Extra site accounts (names and colors, never logins), mirrored so they sync.
+pref("twotoned.accounts.synced", "");
+// The toolbar layout without extension buttons, so it syncs (TwoTonedToolbarSync).
+pref("twotoned.toolbar.layout", "");
 
 // ---- Look and feel: dark by default, vertical tabs ----
 pref("extensions.activeThemeID", "twotoned-dark@twotoned.com");

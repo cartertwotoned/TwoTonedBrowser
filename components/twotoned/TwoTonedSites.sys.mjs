@@ -26,6 +26,14 @@
  *
  * Firefox's exception prefs are set on the default branch, which is never
  * saved, and rebuilt from TwoToned's lists at every start.
+ *
+ * Sync: the per-site choices above are Firefox permissions, which Sync never
+ * carries, so they're mirrored into twotoned.sites.synced (a synced pref).
+ * Changes here update it; a change arriving from another device updates the
+ * permissions. The first time one arrives, it's merged with this device's
+ * choices instead of replacing them, so nothing trusted here is lost.
+ * Relaxed and fixed sites are prefs already, and apply as soon as they arrive.
+ * Logins (cookies) never sync: each device signs in on its own.
  */
 
 const KEEP_DATA_PERM = "persist-data-on-shutdown";
@@ -44,6 +52,17 @@ const FPP_OVERRIDES_PREF = "privacy.fingerprintingProtection.granularOverrides";
 const RFP_EXEMPT_PREF = "privacy.resistFingerprinting.exemptedDomains";
 const STRIP_ALLOW_PREF = "privacy.query_stripping.allow_list";
 const RFP_EXEMPT_NONE = "*.example.invalid";
+const SYNCED_PREF = "twotoned.sites.synced";
+const SYNC_MERGED_PREF = "twotoned.sites.syncMerged";
+
+// Short names for the permissions in twotoned.sites.synced.
+const SYNC_KEYS = {
+  [KEEP_DATA_PERM]: "keep",
+  [KEEP_PERMS_PERM]: "perms",
+  [CLIPBOARD_QUIET_PERM]: "quiet",
+  [CLIPBOARD_CLEAR_PERM]: "clear",
+};
+const SITE_PATTERN = /^[a-z0-9.-]+$/;
 
 export const SITES_TOPIC = "twotoned-sites-changed";
 
@@ -86,6 +105,121 @@ export const TwoTonedSites = {
     // Rebuild Firefox's exception prefs from TwoToned's lists, in case they
     // were edited by hand or by an older version.
     this._syncExceptions();
+    this._lastFixed = readList(FIXED_PREF);
+
+    // Relaxed and fixed sites can change under us (Sync, or an import).
+    Services.prefs.addObserver(RELAXED_PREF, () => this._syncExceptions());
+    Services.prefs.addObserver(FIXED_PREF, () => this._applyFixed());
+
+    // This device's choices are what count at startup; Sync brings others later.
+    this._writeSynced();
+    Services.prefs.addObserver(SYNCED_PREF, () => this._onSyncedChanged());
+    Services.obs.addObserver(this, "perm-changed");
+  },
+
+  observe(subject, topic) {
+    if (topic == "perm-changed") {
+      let perm = subject?.QueryInterface?.(Ci.nsIPermission);
+      if (perm && ALL_TYPES.includes(perm.type)) {
+        this._scheduleWriteSynced();
+      }
+    }
+  },
+
+  // ---- Sync ----
+
+  /** This device's synced choices: { site: ["keep", "perms", ...] }, sorted. */
+  _syncedChoices() {
+    let choices = {};
+    for (let perm of Services.perms.getAllByTypes(ALL_TYPES)) {
+      let principal = perm.principal;
+      if (
+        perm.capability != Services.perms.ALLOW_ACTION ||
+        !principal.isContentPrincipal ||
+        principal.privateBrowsingId ||
+        perm.expireType == Services.perms.EXPIRE_SESSION ||
+        !SITE_PATTERN.test(principal.host)
+      ) {
+        continue;
+      }
+      (choices[principal.host] ??= []).push(SYNC_KEYS[perm.type]);
+    }
+    let sorted = {};
+    for (let site of Object.keys(choices).sort()) {
+      sorted[site] = [...new Set(choices[site])].sort();
+    }
+    return sorted;
+  },
+
+  _readSynced() {
+    let parsed;
+    try {
+      parsed = JSON.parse(Services.prefs.getStringPref(SYNCED_PREF, "") || "{}");
+    } catch {
+      return {};
+    }
+    if (!parsed || typeof parsed != "object" || Array.isArray(parsed)) {
+      return {};
+    }
+    let keys = Object.values(SYNC_KEYS);
+    let choices = {};
+    for (let [site, list] of Object.entries(parsed)) {
+      site = String(site).toLowerCase();
+      if (SITE_PATTERN.test(site) && Array.isArray(list)) {
+        choices[site] = list.filter(key => keys.includes(key));
+      }
+    }
+    return choices;
+  },
+
+  _scheduleWriteSynced() {
+    if (this._writePending) {
+      return;
+    }
+    this._writePending = true;
+    Services.tm.dispatchToMainThread(() => {
+      this._writePending = false;
+      this._writeSynced();
+    });
+  },
+
+  _writeSynced() {
+    let choices = this._syncedChoices();
+    let value = Object.keys(choices).length ? JSON.stringify(choices) : "";
+    if (Services.prefs.getStringPref(SYNCED_PREF, "") != value) {
+      this._writing = true;
+      try {
+        Services.prefs.setStringPref(SYNCED_PREF, value);
+      } finally {
+        this._writing = false;
+      }
+    }
+  },
+
+  /** Choices arrived from another device (or an edit): make the permissions match. */
+  _onSyncedChanged() {
+    if (this._writing) {
+      return;
+    }
+    let incoming = this._readSynced();
+    let local = this._syncedChoices();
+    let merge = !Services.prefs.getBoolPref(SYNC_MERGED_PREF, false);
+    Services.prefs.setBoolPref(SYNC_MERGED_PREF, true);
+
+    let sites = new Set([...Object.keys(incoming), ...Object.keys(local)]);
+    for (let site of sites) {
+      for (let [type, key] of Object.entries(SYNC_KEYS)) {
+        let has = !!local[site]?.includes(key);
+        let want = !!incoming[site]?.includes(key) || (merge && has);
+        if (want != has) {
+          this._set(site, type, want);
+        }
+      }
+    }
+    lazy.TwoTonedPermissions.applyToAll();
+    // After a merge this differs from what arrived, and goes back out.
+    this._writeSynced();
+    this._notify();
   },
 
   /**
@@ -269,6 +403,24 @@ export const TwoTonedSites = {
 
   listFixed() {
     return readList(FIXED_PREF);
+  },
+
+  /** Fixed sites changed: match the tracking protection exceptions to the list. */
+  _applyFixed() {
+    let fixed = readList(FIXED_PREF);
+    for (let site of fixed) {
+      if (!this._lastFixed?.includes(site)) {
+        Services.perms.addFromPrincipal(principalFor(site), "trackingprotection", Services.perms.ALLOW_ACTION);
+      }
+    }
+    for (let site of this._lastFixed ?? []) {
+      if (!fixed.includes(site)) {
+        Services.perms.removeFromPrincipal(principalFor(site), "trackingprotection");
+      }
+    }
+    this._lastFixed = fixed;
+    this._syncExceptions();
+    this._notify();
   },
 
   /** Writes Firefox's fingerprinting and link-cleaning exceptions from TwoToned's lists. */

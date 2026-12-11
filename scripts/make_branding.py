@@ -36,7 +36,11 @@ ICON_SMALL = Image.open(SRC_ART / "icon-small-1024.png").convert("RGBA")
 
 
 def icon(size, mac=False):
-    master = ICON_SMALL if size <= 32 else (ICON_MAC if mac else ICON_FULL)
+    # The ring-less small icon only where the ring can't be seen: up to 32px on
+    # the Mac, and only 16px on Windows, whose desktop and taskbar show 24 and
+    # 32px icons at 100% display scaling.
+    small = size <= 32 if mac else size <= 16
+    master = ICON_SMALL if small else (ICON_MAC if mac else ICON_FULL)
     return master.resize((size, size), Image.LANCZOS)
 
 

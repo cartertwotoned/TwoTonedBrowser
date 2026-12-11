@@ -217,7 +217,9 @@
   }
 
   @media not (forced-colors) {
-    * {
+    /* Not Windows' minimize, maximize and close buttons: their icons are
+       letters in Windows' own icon font (Segoe Fluent Icons). */
+    *:not(.titlebar-button) {
       font-family: "TwoToned Sans", system-ui, -apple-system, sans-serif !important;
     }
 

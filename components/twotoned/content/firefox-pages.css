@@ -49,6 +49,29 @@
   #policies-container-content {
     display: none !important;
   }
+
+  /* Firefox settings that TwoToned Settings controls, so the two never
+     disagree: what opens at startup, the home page and new tabs (Startup and
+     New tab), web page light and dark and the theme (Appearance), vertical or
+     horizontal tabs (Tabs), Picture-in-Picture (Video pop-out), clearing
+     cookies and history when closing (Saved data) and encrypted DNS
+     (Privacy). */
+  setting-group[groupid="homepage"],
+  setting-group[groupid="customHomepage"],
+  setting-control#setting-control-browserRestoreSession,
+  setting-group[groupid="appearance"],
+  setting-group[groupid="browserTheme"],
+  setting-group[groupid="browserLayout"],
+  setting-control#setting-control-related-settings-tabs-browsing-link,
+  setting-control#setting-control-pictureInPictureToggleEnabled,
+  setting-control#setting-control-pictureInPictureEnableWhenSwitchingTabs,
+  setting-control#setting-control-deleteOnClose,
+  setting-group[groupid="history"],
+  setting-group[groupid="historyAdvanced"],
+  setting-group[groupid="dnsOverHttps"],
+  setting-group[groupid="dnsOverHttpsAdvanced"] {
+    display: none !important;
+  }
 }
 
 /* TwoToned's signature under Firefox's error pages, like TwoToned's own warning pages. */

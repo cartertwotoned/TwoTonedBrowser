@@ -23,6 +23,14 @@
  *
  * Like your main account, extra accounts stay logged in after TwoToned closes
  * only if the site is trusted.
+ *
+ * Sync: the list of accounts (sites, names and colors, never logins) is
+ * mirrored into twotoned.accounts.synced, a synced pref. Each account has a
+ * random key so devices can match it up; container ids stay local. Accounts
+ * arriving from another device get a container here and are signed out
+ * until you sign in on this device. The first time a list arrives it's merged
+ * with this device's accounts; after that, removing an account on one device
+ * removes it (and signs it out) on the others.
  */
 
 const lazy = {};
@@ -36,6 +44,10 @@ export const ACCOUNT_MIN = 0x7f000000;
 export const ACCOUNT_MAX = 0x7fff0000; // exclusive
 
 const PREF = "twotoned.accounts";
+const SYNCED_PREF = "twotoned.accounts.synced";
+const SYNC_MERGED_PREF = "twotoned.accounts.syncMerged";
+const SITE_PATTERN = /^[a-z0-9.-]+$/;
+const KEY_PATTERN = /^[0-9a-f-]{36}$/;
 export const ACCOUNTS_TOPIC = "twotoned-accounts-changed";
 const MAIN_NAME = "Main account";
 
@@ -62,10 +74,23 @@ function load() {
   }
 }
 
+function newKey() {
+  return Services.uuid.generateUUID().toString().slice(1, -1);
+}
+
+function cleanName(value) {
+  return typeof value == "string" ? value.trim().slice(0, 40) : "";
+}
+
 function save(data) {
   for (let [site, entry] of Object.entries(data.sites)) {
     if (!entry.accounts.length) {
       delete data.sites[site];
+    }
+    for (let account of entry.accounts) {
+      if (!KEY_PATTERN.test(account.key ?? "")) {
+        account.key = newKey(); // so it can sync
+      }
     }
   }
   Services.prefs.setStringPref(PREF, JSON.stringify(data));
@@ -158,7 +183,7 @@ export const TwoTonedAccounts = {
       number++;
     }
     let color = ACCOUNT_COLORS[(number - 2) % ACCOUNT_COLORS.length];
-    entry.accounts.push({ id, name: `Account ${number}`, color });
+    entry.accounts.push({ id, key: newKey(), name: `Account ${number}`, color });
     save(data);
     return id;
   },
@@ -273,6 +298,9 @@ export const TwoTonedAccounts = {
       return;
     }
     this._initialized = true;
+    this._addKeys();
+    this._writeSynced();
+    Services.prefs.addObserver(SYNCED_PREF, () => this._onSyncedChanged());
     Services.obs.addObserver(this, "browser-delayed-startup-finished");
     Services.obs.addObserver(this, ACCOUNTS_TOPIC);
     for (let win of Services.wm.getEnumerator("navigator:browser")) {
@@ -286,11 +314,135 @@ export const TwoTonedAccounts = {
     if (topic == "browser-delayed-startup-finished") {
       this._setUpWindow(subject);
     } else if (topic == ACCOUNTS_TOPIC) {
+      this._writeSynced();
       for (let win of Services.wm.getEnumerator("navigator:browser")) {
         for (let tab of win.gBrowser?.tabs ?? []) {
           this._labelTab(tab);
         }
       }
+    }
+  },
+
+  // ---- Sync ----
+
+  /** Accounts made before sync have no key yet. */
+  _addKeys() {
+    let data = load();
+    let changed = false;
+    for (let entry of Object.values(data.sites)) {
+      for (let account of entry.accounts) {
+        if (!KEY_PATTERN.test(account.key ?? "")) {
+          account.key = newKey();
+          changed = true;
+        }
+      }
+    }
+    if (changed) {
+      save(data);
+    }
+  },
+
+  /** What syncs: { site: { mainName?, accounts: [{ key, name, color }] } }, sorted. */
+  _syncedList() {
+    let data = load();
+    let list = {};
+    for (let site of Object.keys(data.sites).sort()) {
+      let entry = data.sites[site];
+      let accounts = entry.accounts
+        .filter(a => KEY_PATTERN.test(a.key ?? ""))
+        .map(a => ({ key: a.key, name: a.name, color: cleanColor(a.color) }));
+      if (accounts.length) {
+        list[site] = entry.mainName ? { mainName: entry.mainName, accounts } : { accounts };
+      }
+    }
+    return list;
+  },
+
+  _readSynced() {
+    let parsed;
+    try {
+      parsed = JSON.parse(Services.prefs.getStringPref(SYNCED_PREF, "") || "{}");
+    } catch {
+      return {};
+    }
+    if (!parsed || typeof parsed != "object" || Array.isArray(parsed)) {
+      return {};
+    }
+    let list = {};
+    for (let [site, entry] of Object.entries(parsed)) {
+      site = String(site).toLowerCase();
+      if (!SITE_PATTERN.test(site) || !Array.isArray(entry?.accounts)) {
+        continue;
+      }
+      let accounts = entry.accounts
+        .filter(a => KEY_PATTERN.test(a?.key ?? "") && cleanName(a.name))
+        .map(a => ({ key: a.key, name: cleanName(a.name), color: cleanColor(a.color) }));
+      if (accounts.length) {
+        list[site] = { mainName: cleanName(entry.mainName), accounts };
+      }
+    }
+    return list;
+  },
+
+  _writeSynced() {
+    let list = this._syncedList();
+    let value = Object.keys(list).length ? JSON.stringify(list) : "";
+    if (Services.prefs.getStringPref(SYNCED_PREF, "") != value) {
+      this._writing = true;
+      try {
+        Services.prefs.setStringPref(SYNCED_PREF, value);
+      } finally {
+        this._writing = false;
+      }
+    }
+  },
+
+  /** A list arrived from another device: add, rename and remove accounts to match. */
+  _onSyncedChanged() {
+    if (this._writing) {
+      return;
+    }
+    let incoming = this._readSynced();
+    let merge = !Services.prefs.getBoolPref(SYNC_MERGED_PREF, false);
+    Services.prefs.setBoolPref(SYNC_MERGED_PREF, true);
+
+    let data = load();
+    let removed = [];
+    for (let [site, wanted] of Object.entries(incoming)) {
+      let entry = (data.sites[site] ??= { recent: 0, accounts: [] });
+      if (wanted.mainName) {
+        entry.mainName = wanted.mainName;
+      } else if (!merge) {
+        delete entry.mainName;
+      }
+      for (let account of wanted.accounts) {
+        let local = entry.accounts.find(a => a.key == account.key);
+        if (local) {
+          local.name = account.name;
+          if (account.color) {
+            local.color = account.color;
+          }
+        } else {
+          let id = data.next;
+          data.next = id + 1 < ACCOUNT_MAX ? id + 1 : ACCOUNT_MIN;
+          entry.accounts.push({ id, ...account, color: account.color ?? ACCOUNT_COLORS[entry.accounts.length % ACCOUNT_COLORS.length] });
+        }
+      }
+    }
+    if (!merge) {
+      for (let [site, entry] of Object.entries(data.sites)) {
+        let keys = new Set((incoming[site]?.accounts ?? []).map(a => a.key));
+        for (let account of entry.accounts) {
+          if (!keys.has(account.key)) {
+            removed.push([site, account.id]);
+          }
+        }
+      }
+    }
+    // Saving writes the list back out: after a merge it has this device's too.
+    save(data);
+    for (let [site, id] of removed) {
+      this.remove(site, id);
     }
   },
 

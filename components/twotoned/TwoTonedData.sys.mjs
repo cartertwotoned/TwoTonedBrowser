@@ -38,6 +38,7 @@ import {
   TwoTonedNewTab,
 } from "resource:///modules/twotoned/TwoTonedNewTab.sys.mjs";
 import { TwoTonedUpdater } from "resource:///modules/twotoned/TwoTonedUpdater.sys.mjs";
+import { FIREFOX_PREFS } from "resource:///modules/twotoned/TwoTonedSync.sys.mjs";
 
 export const DATA_TOPIC = "twotoned-data-changed";
 
@@ -62,6 +63,8 @@ const OWNED_PREFS = [
   PREF_ACCOUNTS,
   PREF_RELAXED,
   PREF_FIXED,
+  "twotoned.sites.synced",
+  "twotoned.accounts.synced",
   SAFETY_PREFS.allowed,
   SAFETY_PREFS.dismissed,
   DARK_PREFS.off,
@@ -77,27 +80,14 @@ const INTERNAL_PREFS = [
   "twotoned.burner.pending",
   "twotoned.defaultBrowser.asked",
   "twotoned.welcome.shown",
+  "twotoned.sites.syncMerged",
+  "twotoned.accounts.syncMerged",
+  "twotoned.toolbar.layout",
 ];
-const INTERNAL_PREFIXES = ["twotoned.bookmarks.", "twotoned.sitecheck.key.", "twotoned.claude."];
+const INTERNAL_PREFIXES = ["twotoned.windows.", "twotoned.bookmarks.", "twotoned.sitecheck.key.", "twotoned.claude."];
 
-// Firefox settings that TwoToned Settings changes, so they go with the rest.
-const FIREFOX_PREFS = [
-  "sidebar.verticalTabs",
-  "browser.startup.page",
-  "browser.startup.homepage",
-  "network.trr.mode",
-  "privacy.sanitize.sanitizeOnShutdown",
-  "privacy.clearOnShutdown_v2.cookiesAndStorage",
-  "privacy.query_stripping.enabled",
-  "privacy.query_stripping.enabled.pbmode",
-  "privacy.resistFingerprinting.pbmode",
-  "extensions.unifiedExtensions.button.always_visible",
-  "browser.tabs.fadeOutExplicitlyUnloadedTabs",
-  "media.videocontrols.picture-in-picture.video-toggle.enabled",
-  "media.videocontrols.picture-in-picture.enable-when-switching-tabs.enabled",
-  "media.videocontrols.picture-in-picture.urlbar-button.enabled",
-  "media.videocontrols.picture-in-picture.display-text-tracks.enabled",
-];
+// Firefox settings that TwoToned Settings changes (FIREFOX_PREFS, from
+// TwoTonedSync) go with the rest.
 
 // ---- Helpers ----
 

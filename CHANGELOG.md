@@ -5,6 +5,27 @@ section for the version being released as its release notes, so add one before
 releasing. Changes not released yet go under Unreleased; rename it to the
 version number when releasing.
 
+## Unreleased
+
+- Windows: the minimize, maximize and close buttons show their icons again
+  instead of empty boxes.
+- Windows: the app icon keeps its ring at small sizes, so desktops at 100%
+  display scaling show the real TwoToned icon.
+- Windows: if the Start menu has no TwoToned shortcut, TwoToned adds one, so
+  searching for TwoToned finds the normal browser and not only Private
+  Browsing.
+- Sync now also carries your trusted sites, the names and colors of your site
+  accounts, your sidebar (its tools, side and how it opens), your toolbar
+  layout (without extension buttons) and the Firefox settings in TwoToned
+  Settings. Logins don't sync: sign in once on each device. Relaxed and fixed
+  sites from another device now apply right away.
+- Firefox's Settings no longer show settings that TwoToned Settings controls
+  (what opens at startup, home page and new tabs, web page light and dark,
+  themes, tab layout, Picture-in-Picture, clearing data on close and
+  encrypted DNS), so the two can't disagree.
+- After signing in to your Mozilla account, TwoToned shows your Sync settings
+  instead of Mozilla's page saying you're not using Firefox.
+
 ## 1.1.0
 
 - A short welcome tour on first launch: pick your mode, accent colors, tab

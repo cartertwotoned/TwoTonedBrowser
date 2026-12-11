@@ -33,6 +33,7 @@ EXTRA_JS_MODULES.twotoned += [
     "TwoTonedStartup.sys.mjs",
     "TwoTonedSync.sys.mjs",
     "TwoTonedTabSleep.sys.mjs",
+    "TwoTonedToolbarSync.sys.mjs",
     "TwoTonedUI.sys.mjs",
     "TwoTonedUpdater.sys.mjs",
 ]
