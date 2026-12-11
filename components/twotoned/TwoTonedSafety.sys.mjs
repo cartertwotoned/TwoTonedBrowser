@@ -468,7 +468,7 @@ export const TwoTonedSafety = {
       let hit = this.enabled && this.lookup(host);
       if (
         (hit && !this.isAllowed(hit.domain, isPrivate)) ||
-        lazy.TwoTonedSiteCheck.reported(channel.URI.spec, isPrivate)
+        lazy.TwoTonedSiteCheck.reportedHost(host, isPrivate)
       ) {
         channel.cancel(Cr.NS_ERROR_BLOCKED_BY_POLICY);
       }

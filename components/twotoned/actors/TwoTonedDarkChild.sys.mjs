@@ -172,14 +172,21 @@ export class TwoTonedDarkChild extends JSWindowActorChild {
     this._kinds = new Map(); // image address -> "icon" or "photo"
     this._probe = null;
     this._waiting = new WeakSet(); // images we're waiting on to load
+    // Content added since the last check. After a full check, only this is
+    // looked at again, so busy pages don't re-check everything each second.
+    this._added = new Set();
+    this._fullScan = true;
   }
 
   handleEvent(event) {
     switch (event.type) {
       case "DOMContentLoaded":
       case "pageshow":
+        this._fullScan = true;
         this._update();
-        // Styles and scripts often finish theming the page a little later.
+        // Styles and scripts often finish theming the page a little later,
+        // which can add background images without adding content: check it all.
+        this._fullScan = true;
         this._schedule(RECHECK_MS);
         break;
       case "fullscreenchange":
@@ -193,6 +200,7 @@ export class TwoTonedDarkChild extends JSWindowActorChild {
   receiveMessage({ name, data }) {
     if (name == "TwoToned:DarkRefresh") {
       this._settings = data;
+      this._fullScan = true;
       this._update();
     }
   }
@@ -238,7 +246,10 @@ export class TwoTonedDarkChild extends JSWindowActorChild {
       return;
     }
     if (scan || !this._sheet) {
-      this._markMedia();
+      let full = this._fullScan || !this._sheet;
+      this._markMedia(full ? null : [...this._added]);
+      this._fullScan = false;
+      this._added.clear();
     }
     this._apply(canvas);
     this._watch();
@@ -305,10 +316,25 @@ export class TwoTonedDarkChild extends JSWindowActorChild {
    * are photos (turned back to normal). Small images are looked at once
    * they've loaded; until then they're left as they are.
    */
-  _markMedia() {
+  _markMedia(roots = null) {
     let doc = this.document;
     let win = this.contentWindow;
-    let elements = doc.body?.getElementsByTagName("*") ?? [];
+    let elements;
+    if (roots) {
+      // Only what was added (and what's inside it).
+      elements = [];
+      for (let root of roots) {
+        if (!root.isConnected || !doc.body?.contains(root)) {
+          continue;
+        }
+        elements.push(root, ...root.getElementsByTagName("*"));
+        if (elements.length >= MAX_SCAN) {
+          break;
+        }
+      }
+    } else {
+      elements = doc.body?.getElementsByTagName("*") ?? [];
+    }
     let count = Math.min(elements.length, MAX_SCAN);
     for (let i = 0; i < count; i++) {
       let el = elements[i];
@@ -456,7 +482,23 @@ export class TwoTonedDarkChild extends JSWindowActorChild {
       return;
     }
     this._observer = new this.contentWindow.MutationObserver(records => {
-      let added = records.some(r => r.type == "childList" && r.addedNodes.length);
+      let added = false;
+      for (let record of records) {
+        if (record.type != "childList") {
+          continue;
+        }
+        for (let node of record.addedNodes) {
+          if (node.nodeType == node.ELEMENT_NODE) {
+            added = true;
+            this._added.add(node);
+          }
+        }
+      }
+      // So much was added that checking it all is simpler.
+      if (this._added.size > 500) {
+        this._added.clear();
+        this._fullScan = true;
+      }
       this._schedule(Math.max(this._lastRun + RECHECK_MS - Date.now(), 200), added);
     });
     // One observe() call: a second one on the same node would replace it.

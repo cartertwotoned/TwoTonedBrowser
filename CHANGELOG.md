@@ -7,6 +7,7 @@ version number when releasing.
 
 ## 1.2.0
 
+- Faster on busy pages: dark websites only re-checks new content as a page changes, and the safety check does less work on each image and script when no site-check keys are set.
 - Lists: keep sites for later, like a wishlist, with a note on each list and
   each site. A list opens as a tab group and stays linked to it, so tabs you
   add, close or change are saved; "Put away in Lists" in the group's menu

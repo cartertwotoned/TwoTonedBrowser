@@ -239,7 +239,10 @@ export const TwoTonedSiteCheck = {
     Services.obs.addObserver(this, "browser:purge-session-history");
     Services.obs.addObserver(this, "last-pb-context-exited");
     for (let service of SERVICES) {
-      Services.prefs.addObserver(KEY_PREF(service.id), () => this._notify());
+      Services.prefs.addObserver(KEY_PREF(service.id), () => {
+        this._enabled = null;
+        this._notify();
+      });
     }
     this._loadCache();
   },
@@ -271,8 +274,12 @@ export const TwoTonedSiteCheck = {
     return SERVICES.filter(service => this.key(service.id));
   },
 
+  // Asked on every request, so it's worked out once and again only when a key changes.
+  _enabled: null,
+
   get enabled() {
-    return this.active.length > 0;
+    this._enabled ??= this.active.length > 0;
+    return this._enabled;
   },
 
   /** For Settings: checks a key on example.com. Resolves to an error message or null. */
@@ -377,8 +384,14 @@ export const TwoTonedSiteCheck = {
 
   /** What a service reported about the site: [{ name, detail }], or null if nothing. */
   reported(url, isPrivate = false) {
-    let host = hostOf(url);
-    let entry = host && this.enabled && this._entry(host, isPrivate);
+    // Without keys nothing is ever reported, so skip reading the address.
+    let host = this.enabled && hostOf(url);
+    return host ? this.reportedHost(host, isPrivate) : null;
+  },
+
+  /** reported() for a host already known (normalized), as on every request. */
+  reportedHost(host, isPrivate = false) {
+    let entry = this.enabled && this._entry(host, isPrivate);
     return entry?.v == "unsafe" ? entry.r : null;
   },
 
