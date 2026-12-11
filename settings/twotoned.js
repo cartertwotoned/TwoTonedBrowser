@@ -56,6 +56,9 @@ pref("privacy.containers.switchDuringNavigation.enabled", true);
 // Remembered camera, mic, location and screen permissions expire (hours, 0 = never).
 pref("twotoned.permissions.expireHours", 168);
 // Per-site choices from the TwoToned menu (comma-separated base domains).
+// What opens at startup (TwoTonedStartPages): the chosen pages, and which choice.
+pref("twotoned.startup.pages", "[]");
+pref("twotoned.startup.mode", "newtab");
 pref("twotoned.sites.relaxed", "");
 pref("twotoned.sites.fixed", "");
 // Trusted sites and their toggles, mirrored from site permissions so they sync.

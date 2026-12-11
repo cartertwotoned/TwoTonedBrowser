@@ -7,6 +7,17 @@ version number when releasing.
 
 ## Unreleased
 
+- A fourth choice for when TwoToned starts: your tabs from last time plus
+  the pages you choose. A page only opens if no tab already shows it, so they
+  don't pile up over restarts. The startup choice and pages now sync too.
+- No more "place your bookmarks here" strip under the address bar: the
+  bookmarks toolbar stays hidden until it has a bookmark.
+- The daily Firefox update check now opens an issue naming the TwoToned
+  patch that no longer fits a new Firefox, instead of failing quietly, and
+  keeps trying each day until it can open the update pull request.
+- Site account tabs use your second color instead of orange, and follow it
+  when you change it. You can still pick a color for each account in
+  Settings › Sites, and go back with "Use second color".
 - Windows: the minimize, maximize and close buttons show their icons again
   instead of empty boxes.
 - Windows: the app icon keeps its ring at small sizes, so desktops at 100%

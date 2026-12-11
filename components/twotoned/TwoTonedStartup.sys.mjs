@@ -21,6 +21,7 @@ import { TwoTonedSpotlight } from "resource:///modules/twotoned/TwoTonedSpotligh
 import { TwoTonedPermissions } from "resource:///modules/twotoned/TwoTonedPermissions.sys.mjs";
 import { TwoTonedSafety } from "resource:///modules/twotoned/TwoTonedSafety.sys.mjs";
 import { TwoTonedSiteMenu } from "resource:///modules/twotoned/TwoTonedSiteMenu.sys.mjs";
+import { TwoTonedStartPages } from "resource:///modules/twotoned/TwoTonedStartPages.sys.mjs";
 import { TwoTonedSites } from "resource:///modules/twotoned/TwoTonedSites.sys.mjs";
 import { TwoTonedUI } from "resource:///modules/twotoned/TwoTonedUI.sys.mjs";
 import { TwoTonedUpdater } from "resource:///modules/twotoned/TwoTonedUpdater.sys.mjs";
@@ -47,6 +48,7 @@ export const TwoTonedStartup = {
     TwoTonedUI.init();
     TwoTonedTabSleep.init();
     TwoTonedSync.init();
+    TwoTonedStartPages.init();
     TwoTonedClaude.init();
     this._registerActors();
     TwoTonedSiteMenu.createWidget();

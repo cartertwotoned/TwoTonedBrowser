@@ -1,6 +1,9 @@
 # Checks once a day for a new Firefox release. When there is one, it opens a
 # pull request that moves TwoToned to it and bumps VERSION. Merging that pull
 # request starts release.yml, which builds and publishes the update.
+# When a TwoToned patch no longer applies to the new Firefox, it opens an
+# issue instead, saying which patch failed (once per Firefox version), and
+# tries again each day until the patches on main apply.
 name: Firefox update
 
 on:
@@ -11,6 +14,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  issues: write
 
 jobs:
   check:
@@ -37,16 +41,46 @@ jobs:
           echo "latest=$latest" >> "$GITHUB_OUTPUT"
           echo "branch=$branch" >> "$GITHUB_OUTPUT"
       - name: Check the patches still apply
+        id: patches
         if: steps.check.outputs.latest
         run: |
           echo "${{ steps.check.outputs.latest }}" > firefox-version.txt
           bash scripts/fetch-source.sh
-          bash scripts/prepare.sh
+          set +e
+          bash scripts/prepare.sh 2>&1 | tee "$RUNNER_TEMP/prepare.log"
+          status=${PIPESTATUS[0]}
+          set -e
+          if [[ $status -ne 0 ]]; then
+            echo "failed=true" >> "$GITHUB_OUTPUT"
+          fi
         env:
           TT_WORK: ${{ runner.temp }}/build
           TT_TARGET: macos-arm64
+      - name: Report the patches that need updating
+        if: steps.patches.outputs.failed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LATEST: ${{ steps.check.outputs.latest }}
+        run: |
+          title="Firefox $LATEST: TwoToned patches need updating"
+          if gh issue list --state open --search "\"$title\" in:title" --json title -q '.[].title' | grep -qxF "$title"; then
+            echo "There's already an open issue for $LATEST."; exit 0
+          fi
+          failed="$(grep -oE 'Applying: [^ ]+' "$RUNNER_TEMP/prepare.log" | tail -1 | cut -d' ' -f2)"
+          {
+            echo "Firefox $LATEST is out, but ${failed:-a TwoToned patch} no longer applies to it, so no update was made."
+            echo
+            echo "Update the patch on main to fit Firefox $LATEST. This check runs every day and opens the update pull request once the patches apply."
+            echo
+            echo "Last lines of the patch step ([full log]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)):"
+            echo
+            echo '```'
+            tail -n 25 "$RUNNER_TEMP/prepare.log"
+            echo '```'
+          } > "$RUNNER_TEMP/issue.md"
+          gh issue create --title "$title" --body-file "$RUNNER_TEMP/issue.md"
       - name: Open a pull request
-        if: steps.check.outputs.latest
+        if: steps.check.outputs.latest && steps.patches.outputs.failed != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           LATEST: ${{ steps.check.outputs.latest }}
@@ -60,5 +94,9 @@ jobs:
           git add firefox-version.txt VERSION
           git commit -m "Update to Firefox $LATEST"
           git push origin "$BRANCH"
-          gh pr create --head "$BRANCH" --title "Update to Firefox $LATEST" \
-            --body "Firefox $LATEST is out. The TwoToned patches apply cleanly to it. Merging this builds and publishes TwoToned $(cat VERSION)."
+          body="Firefox $LATEST is out. The TwoToned patches apply cleanly to it. Merging this builds and publishes TwoToned $(cat VERSION)."
+          issue="$(gh issue list --state open --search "\"Firefox $LATEST: TwoToned patches need updating\" in:title" --json number -q '.[0].number')"
+          if [[ -n "$issue" ]]; then
+            body="$body"$'\n\n'"Closes #$issue."
+          fi
+          gh pr create --head "$BRANCH" --title "Update to Firefox $LATEST" --body "$body"

@@ -4,6 +4,18 @@
 
 /* A cleaner Firefox (TwoTonedUI.sys.mjs). */
 
+/* No "For quick access, place your bookmarks here" strip: an empty
+   bookmarks toolbar stays out of the way until it has a bookmark. While
+   customizing the toolbar it still shows, so buttons can be dragged to it.
+   If you put other buttons on it, it shows for those, without the message.
+   Only once Firefox has filled it ([initialized]), which needs it shown. */
+#personal-toolbar-empty {
+  display: none !important;
+}
+:root:not([customizing]) #PersonalToolbar[initialized]:has(> #personal-toolbar-empty:not([hidden])):not(:has(> toolbarbutton, > toolbaritem:not(#personal-bookmarks), > toolbarspacer, > toolbarspring, > toolbarseparator)) {
+  display: none !important;
+}
+
 /* The hamburger menu: its items are in the TwoToned menu. */
 #PanelUI-button {
   display: none !important;

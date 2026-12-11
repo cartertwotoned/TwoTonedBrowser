@@ -392,7 +392,11 @@ function initSites() {
         }
         let color = input.parentNode.querySelector(".account-color");
         if (color && color != document.activeElement) {
-          color.value = (TwoTonedAccounts.colorOf(accountRows[i].id) ?? "#1fb0e6").toLowerCase();
+          color.value = TwoTonedAccounts.colorOf(accountRows[i].id).toLowerCase();
+        }
+        let reset = input.parentNode.querySelector(".account-color-reset");
+        if (reset) {
+          reset.hidden = !TwoTonedAccounts.ownColorOf(accountRows[i].id);
         }
       });
     } else {
@@ -415,13 +419,19 @@ function initSites() {
           let color = document.createElement("input");
           color.type = "color";
           color.className = "account-color";
-          color.value = (TwoTonedAccounts.colorOf(id) ?? "#1fb0e6").toLowerCase();
-          color.title = "Color on this account's tabs";
+          color.value = TwoTonedAccounts.colorOf(id).toLowerCase();
+          color.title = "Color on this account's tabs (your second color unless you pick one)";
           color.setAttribute("aria-label", `Color of this ${site} account`);
           color.addEventListener("change", () => TwoTonedAccounts.setColor(site, id, color.value));
+          let reset = document.createElement("button");
+          reset.type = "button";
+          reset.className = "button account-color-reset";
+          reset.textContent = "Use second color";
+          reset.hidden = !TwoTonedAccounts.ownColorOf(id);
+          reset.addEventListener("click", () => TwoTonedAccounts.setColor(site, id, null));
           let controls = document.createElement("span");
           controls.className = "account-controls";
-          controls.append(color, name);
+          controls.append(color, name, reset);
           return siteRow(site, controls, () => TwoTonedAccounts.remove(site, id));
         })
       );
@@ -906,6 +916,7 @@ function initStartup(updaters) {
     restore: "The windows and tabs you had open when you last closed TwoToned.",
     newtab: "One window with the TwoToned new tab page.",
     pages: "One window with the pages below.",
+    both: "The tabs you had open last time, plus any of the pages below that aren't open already.",
   };
   mode.addEventListener("change", () => TwoTonedStartPages.setMode(mode.value));
 
@@ -946,7 +957,7 @@ function initStartup(updaters) {
     }
     save([...pages, url]);
     input.value = "";
-    if (TwoTonedStartPages.mode() != "pages") {
+    if (!TwoTonedStartPages.usesPages()) {
       TwoTonedStartPages.setMode("pages");
     }
   });
@@ -962,7 +973,9 @@ function initStartup(updaters) {
       return;
     }
     let pages = TwoTonedStartPages.setPages(urls);
-    TwoTonedStartPages.setMode("pages");
+    if (!TwoTonedStartPages.usesPages()) {
+      TwoTonedStartPages.setMode("pages");
+    }
     status.textContent = `The list is now the ${pages.length == 1 ? "page" : `${pages.length} pages`} open in this window.`;
   });
 
@@ -970,7 +983,7 @@ function initStartup(updaters) {
     let current = TwoTonedStartPages.mode();
     mode.value = current;
     $("#startup-mode-hint").textContent = hints[current];
-    $("#startup-pages-row").hidden = current != "pages";
+    $("#startup-pages-row").hidden = !TwoTonedStartPages.usesPages(current);
     let pages = TwoTonedStartPages.pages();
     list.replaceChildren(...pages.map((url, i) => pageRow(url, i, pages)));
   });

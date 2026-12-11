@@ -33,6 +33,8 @@
  * removes it (and signs it out) on the others.
  */
 
+import { DEFAULTS as ACCENT_DEFAULTS, PREFS as ACCENT_PREFS, sanitizeColor } from "resource:///modules/twotoned/TwoTonedAccent.sys.mjs";
+
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
@@ -51,8 +53,12 @@ const KEY_PATTERN = /^[0-9a-f-]{36}$/;
 export const ACCOUNTS_TOPIC = "twotoned-accounts-changed";
 const MAIN_NAME = "Main account";
 
-// New accounts take the next of these; you can pick any color in Settings › Sites.
-export const ACCOUNT_COLORS = ["#F97316", "#22C55E", "#EC4899", "#EAB308", "#14B8A6", "#EF4444"];
+// Accounts are shown in your second color (Settings › Appearance) unless you
+// pick a color for one in Settings › Sites. Older versions gave each new
+// account one of these; they're cleared once, so those accounts follow the
+// second color too.
+const OLD_AUTO_COLORS = ["#F97316", "#22C55E", "#EC4899", "#EAB308", "#14B8A6", "#EF4444"];
+const OLD_COLORS_CLEARED_PREF = "twotoned.accounts.autoColorsCleared";
 
 function cleanColor(value) {
   return /^#[0-9a-f]{6}$/i.test(value ?? "") ? value.toUpperCase() : null;
@@ -129,29 +135,47 @@ export const TwoTonedAccounts = {
       .sort((a, b) => a.site.localeCompare(b.site));
   },
 
-  /** The account's color, for its tab label and stripe. */
-  colorOf(userContextId) {
+  /** The color you picked for the account, or null if it follows your second color. */
+  ownColorOf(userContextId) {
     if (!this.isAccountContext(userContextId)) {
       return null;
     }
     for (let entry of Object.values(load().sites)) {
-      let index = entry.accounts.findIndex(a => a.id == userContextId);
-      if (index >= 0) {
-        let account = entry.accounts[index];
-        return cleanColor(account.color) ?? ACCOUNT_COLORS[index % ACCOUNT_COLORS.length];
+      let account = entry.accounts.find(a => a.id == userContextId);
+      if (account) {
+        return cleanColor(account.color);
       }
     }
     return null;
   },
 
+  /** Your second color, which accounts use unless you pick one. */
+  get defaultColor() {
+    return sanitizeColor(Services.prefs.getStringPref(ACCENT_PREFS.secondary, ""), ACCENT_DEFAULTS.secondary);
+  },
+
+  /** The account's color, for its tab label and stripe. */
+  colorOf(userContextId) {
+    if (!this.isAccountContext(userContextId)) {
+      return null;
+    }
+    return this.ownColorOf(userContextId) ?? this.defaultColor;
+  },
+
+  /** Sets the account's color; null puts it back to your second color. */
   setColor(site, id, color) {
     let data = load();
     let account = data.sites[site]?.accounts.find(a => a.id == id);
-    color = cleanColor(color);
-    if (account && color) {
-      account.color = color;
-      save(data);
+    if (!account) {
+      return;
     }
+    color = cleanColor(color);
+    if (color) {
+      account.color = color;
+    } else {
+      delete account.color;
+    }
+    save(data);
   },
 
   nameOf(userContextId) {
@@ -182,8 +206,7 @@ export const TwoTonedAccounts = {
     while (taken.has(`Account ${number}`)) {
       number++;
     }
-    let color = ACCOUNT_COLORS[(number - 2) % ACCOUNT_COLORS.length];
-    entry.accounts.push({ id, key: newKey(), name: `Account ${number}`, color });
+    entry.accounts.push({ id, key: newKey(), name: `Account ${number}` });
     save(data);
     return id;
   },
@@ -299,6 +322,7 @@ export const TwoTonedAccounts = {
     }
     this._initialized = true;
     this._addKeys();
+    this._clearOldAutoColors();
     this._writeSynced();
     Services.prefs.addObserver(SYNCED_PREF, () => this._onSyncedChanged());
     Services.obs.addObserver(this, "browser-delayed-startup-finished");
@@ -321,6 +345,23 @@ export const TwoTonedAccounts = {
         }
       }
     }
+  },
+
+  /** Once: accounts with the color an older version picked follow the second color. */
+  _clearOldAutoColors() {
+    if (Services.prefs.getBoolPref(OLD_COLORS_CLEARED_PREF, false)) {
+      return;
+    }
+    let data = load();
+    for (let entry of Object.values(data.sites)) {
+      for (let account of entry.accounts) {
+        if (OLD_AUTO_COLORS.includes(cleanColor(account.color))) {
+          delete account.color;
+        }
+      }
+    }
+    save(data);
+    Services.prefs.setBoolPref(OLD_COLORS_CLEARED_PREF, true);
   },
 
   // ---- Sync ----
@@ -421,11 +462,13 @@ export const TwoTonedAccounts = {
           local.name = account.name;
           if (account.color) {
             local.color = account.color;
+          } else {
+            delete local.color;
           }
         } else {
           let id = data.next;
           data.next = id + 1 < ACCOUNT_MAX ? id + 1 : ACCOUNT_MIN;
-          entry.accounts.push({ id, ...account, color: account.color ?? ACCOUNT_COLORS[entry.accounts.length % ACCOUNT_COLORS.length] });
+          entry.accounts.push({ id, key: account.key, name: account.name, ...(account.color ? { color: account.color } : {}) });
         }
       }
     }
@@ -455,11 +498,11 @@ export const TwoTonedAccounts = {
         encodeURIComponent(`
           .tabbrowser-tab[twotoned-account] .tab-label-container::before {
             content: var(--twotoned-account);
-            color: var(--twotoned-account-color, var(--twotoned-accent, #1fb0e6));
+            color: var(--twotoned-account-color, var(--twotoned-accent-secondary, #8b4fc9));
             font-weight: 600;
           }
           .tabbrowser-tab[twotoned-account] .tab-background {
-            box-shadow: inset 3px 0 0 var(--twotoned-account-color, var(--twotoned-accent, #1fb0e6)) !important;
+            box-shadow: inset 3px 0 0 var(--twotoned-account-color, var(--twotoned-accent-secondary, #8b4fc9)) !important;
           }
         `),
       win.windowUtils.AUTHOR_SHEET
@@ -476,7 +519,13 @@ export const TwoTonedAccounts = {
     if (name) {
       tab.setAttribute("twotoned-account", "true");
       tab.style.setProperty("--twotoned-account", JSON.stringify(`${name} · `));
-      tab.style.setProperty("--twotoned-account-color", this.colorOf(tab.userContextId));
+      // No color of its own: the stylesheet uses the second color, and follows it when it changes.
+      let color = this.ownColorOf(tab.userContextId);
+      if (color) {
+        tab.style.setProperty("--twotoned-account-color", color);
+      } else {
+        tab.style.removeProperty("--twotoned-account-color");
+      }
     } else if (tab.hasAttribute("twotoned-account")) {
       tab.removeAttribute("twotoned-account");
       tab.style.removeProperty("--twotoned-account");

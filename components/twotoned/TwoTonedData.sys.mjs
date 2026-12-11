@@ -82,6 +82,7 @@ const INTERNAL_PREFS = [
   "twotoned.welcome.shown",
   "twotoned.sites.syncMerged",
   "twotoned.accounts.syncMerged",
+  "twotoned.accounts.autoColorsCleared",
   "twotoned.toolbar.layout",
 ];
 const INTERNAL_PREFIXES = ["twotoned.windows.", "twotoned.bookmarks.", "twotoned.sitecheck.key.", "twotoned.claude."];

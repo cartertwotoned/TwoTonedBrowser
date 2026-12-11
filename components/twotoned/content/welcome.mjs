@@ -133,7 +133,7 @@ function initStart() {
     for (let radio of document.querySelectorAll("input[name=start]")) {
       radio.checked = radio.value == mode;
     }
-    $("#start-pages").hidden = mode != "pages";
+    $("#start-pages").hidden = !TwoTonedStartPages.usesPages(mode);
     let pages = TwoTonedStartPages.pages();
     $("#start-pages-list").replaceChildren(
       ...pages.map((url, i) => {

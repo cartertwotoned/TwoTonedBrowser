@@ -7,26 +7,125 @@
  *   restore: your tabs from last time (Firefox's browser.startup.page = 3)
  *   newtab:  the TwoToned new tab page
  *   pages:   pages you choose, each in its own tab
+ *   both:    your tabs from last time, plus the pages you choose that aren't
+ *            open already
  *
- * Firefox does the opening: newtab and pages set browser.startup.page = 1 and
- * browser.startup.homepage to the page, or the pages joined with "|". The
- * list is also kept in twotoned.startup.pages, so it isn't lost while another
- * choice is picked.
+ * Firefox does the opening for the first three: newtab and pages set
+ * browser.startup.page = 1 and browser.startup.homepage to the page, or the
+ * pages joined with "|". For both, Firefox restores the tabs (page = 3) and
+ * TwoToned then opens each chosen page that no tab already shows, so they
+ * don't pile up over restarts. The list is also kept in twotoned.startup.pages,
+ * so it isn't lost while another choice is picked.
  */
+
+const lazy = {};
+ChromeUtils.defineESModuleGetters(lazy, {
+  PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
+  SessionStore: "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs",
+});
 
 export const NEWTAB_URL = "chrome://browser/content/twotoned/newtab.html";
 const PAGES_PREF = "twotoned.startup.pages"; // JSON array of addresses
-const MODE_PREF = "twotoned.startup.mode"; // newtab or pages, while page = 1
+const MODE_PREF = "twotoned.startup.mode"; // newtab or pages while page = 1; restore or both while page = 3
 const MAX_PAGES = 20;
+
+// Pages that a tab "already shows": on the same site, at the page or below it.
+function shows(page, address) {
+  let a, b;
+  try {
+    a = new URL(page);
+    b = new URL(address);
+  } catch {
+    return false;
+  }
+  let host = url => url.hostname.replace(/^www\./, "");
+  if (!["http:", "https:"].includes(b.protocol) || host(a) != host(b)) {
+    return false;
+  }
+  let path = a.pathname.replace(/\/+$/, "");
+  let other = b.pathname.replace(/\/+$/, "");
+  if (a.search && a.search != b.search) {
+    return false;
+  }
+  return other == path || other.startsWith(path + "/");
+}
+
+const BLANK_PAGES = ["about:blank", "about:home", "about:newtab", "about:privatebrowsing", NEWTAB_URL];
 
 export const TwoTonedStartPages = {
   MAX_PAGES,
 
   mode() {
+    let saved = Services.prefs.getStringPref(MODE_PREF, "newtab");
     if (Services.prefs.getIntPref("browser.startup.page", 3) == 3) {
-      return "restore";
+      return saved == "both" ? "both" : "restore";
     }
-    return Services.prefs.getStringPref(MODE_PREF, "newtab") == "pages" ? "pages" : "newtab";
+    return saved == "pages" ? "pages" : "newtab";
+  },
+
+  /** Whether the chosen pages open at startup (alone, or with last time's tabs). */
+  usesPages(mode = this.mode()) {
+    return mode == "pages" || mode == "both";
+  },
+
+  _initialized: false,
+
+  init() {
+    if (this._initialized) {
+      return;
+    }
+    this._initialized = true;
+    Services.obs.addObserver(this, "sessionstore-windows-restored");
+  },
+
+  observe(subject, topic) {
+    if (topic == "sessionstore-windows-restored") {
+      Services.obs.removeObserver(this, topic);
+      if (this.mode() == "both") {
+        this.openMissing();
+      }
+    }
+  },
+
+  /** Every address open in a normal window, including tabs not loaded yet. */
+  _openAddresses() {
+    let addresses = [];
+    for (let win of Services.wm.getEnumerator("navigator:browser")) {
+      if (win.closed || !win.gBrowser || lazy.PrivateBrowsingUtils.isWindowPrivate(win)) {
+        continue;
+      }
+      for (let tab of win.gBrowser.tabs) {
+        addresses.push(tab.linkedBrowser.currentURI?.spec);
+        try {
+          let state = JSON.parse(lazy.SessionStore.getTabState(tab));
+          addresses.push(state.entries?.[(state.index ?? state.entries.length) - 1]?.url);
+        } catch {}
+      }
+    }
+    return addresses.filter(Boolean);
+  },
+
+  /** Opens each chosen page no tab shows yet, in the background, after the restored tabs. */
+  openMissing() {
+    let win = Services.wm.getMostRecentWindow("navigator:browser");
+    if (!win?.gBrowser || lazy.PrivateBrowsingUtils.isWindowPrivate(win)) {
+      return [];
+    }
+    let open = this._openAddresses();
+    let missing = this.pages().filter(page => !open.some(address => shows(page, address)));
+    let gBrowser = win.gBrowser;
+    // Nothing came back but a blank tab: use it for the first page.
+    let only = gBrowser.tabs.length == 1 ? gBrowser.tabs[0] : null;
+    let reuse = only && BLANK_PAGES.includes(only.linkedBrowser.currentURI?.spec);
+    let triggeringPrincipal = Services.scriptSecurityManager.getSystemPrincipal();
+    missing.forEach((page, i) => {
+      if (i == 0 && reuse) {
+        only.linkedBrowser.fixupAndLoadURIString(page, { triggeringPrincipal });
+      } else {
+        gBrowser.addTab(page, { triggeringPrincipal, inBackground: true, skipAnimation: true });
+      }
+    });
+    return missing;
   },
 
   pages() {
@@ -39,8 +138,10 @@ export const TwoTonedStartPages = {
   },
 
   setMode(mode) {
-    if (mode == "restore") {
+    if (mode == "restore" || mode == "both") {
+      Services.prefs.setStringPref(MODE_PREF, mode);
       Services.prefs.setIntPref("browser.startup.page", 3);
+      this._apply();
       return;
     }
     Services.prefs.setStringPref(MODE_PREF, mode == "pages" ? "pages" : "newtab");
@@ -58,7 +159,7 @@ export const TwoTonedStartPages = {
   _apply() {
     let pages = this.pages();
     let homepage =
-      Services.prefs.getStringPref(MODE_PREF, "newtab") == "pages" && pages.length
+      ["pages", "both"].includes(Services.prefs.getStringPref(MODE_PREF, "newtab")) && pages.length
         ? pages.join("|")
         : NEWTAB_URL;
     Services.prefs.setStringPref("browser.startup.homepage", homepage);
