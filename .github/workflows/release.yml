@@ -71,6 +71,15 @@ jobs:
       TT_WORK: C:/build
       MOZILLABUILD: C:\mozilla-build
     steps:
+      # The runner's small paging file ran out while Rust and C++ compiled at
+      # once ("paging file is too small", rustc out of memory). Give it room on
+      # the D: drive; takes effect without a restart. Pinned to v1.5's commit.
+      - name: Make the paging file bigger
+        uses: al-cheb/configure-pagefile-action@9b6da52fb72a3c6147c1aad2df22d8d905681adc # v1.5
+        with:
+          minimum-size: 16GB
+          maximum-size: 32GB
+          disk-root: "D:"
       # Firefox builds on Windows need MozillaBuild (its shell, Python and
       # tools). The build downloads the compilers, Windows SDK and NSIS itself.
       - name: Install MozillaBuild
