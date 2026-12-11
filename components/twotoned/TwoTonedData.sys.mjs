@@ -84,6 +84,8 @@ const INTERNAL_PREFS = [
   "twotoned.accounts.syncMerged",
   "twotoned.accounts.autoColorsCleared",
   "twotoned.toolbar.layout",
+  // Notes for Lists: they belong with the lists, which are bookmarks.
+  "twotoned.lists.meta",
 ];
 const INTERNAL_PREFIXES = ["twotoned.windows.", "twotoned.bookmarks.", "twotoned.sitecheck.key.", "twotoned.claude."];
 

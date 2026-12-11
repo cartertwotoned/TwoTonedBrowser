@@ -1,0 +1,22 @@
+--- a/browser/components/about/AboutRedirector.cpp
++++ b/browser/components/about/AboutRedirector.cpp
+@@ -141,6 +141,9 @@
+     // TwoToned: the welcome tour, shown once on a new profile.
+     {"twotoned-welcome", "chrome://browser/content/twotoned/welcome.html",
+      nsIAboutModule::ALLOW_SCRIPT | nsIAboutModule::IS_SECURE_CHROME_UI},
++    // TwoToned: Lists, sites kept for later (also shown in the sidebar).
++    {"twotoned-lists", "chrome://browser/content/twotoned/lists.html",
++     nsIAboutModule::ALLOW_SCRIPT | nsIAboutModule::IS_SECURE_CHROME_UI},
+     {"sessionrestore", "chrome://browser/content/aboutSessionRestore.xhtml",
+      nsIAboutModule::ALLOW_SCRIPT | nsIAboutModule::HIDE_FROM_ABOUTABOUT |
+          nsIAboutModule::IS_SECURE_CHROME_UI},
+--- a/browser/components/about/components.conf
++++ b/browser/components/about/components.conf
+@@ -33,6 +33,7 @@
+     'tabcrashed',
+     'twotoned',
+     'twotoned-warning',
++    'twotoned-lists',
+     'twotoned-welcome',
+     'unloads',
+     'welcome',

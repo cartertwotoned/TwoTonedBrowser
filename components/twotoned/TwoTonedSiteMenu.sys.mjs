@@ -22,6 +22,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
   PanelMultiView: "moz-src:///browser/components/customizableui/PanelMultiView.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
   TwoTonedClaude: "resource:///modules/twotoned/TwoTonedClaude.sys.mjs",
+  TwoTonedLists: "resource:///modules/twotoned/TwoTonedLists.sys.mjs",
   TwoTonedPopOut: "resource:///modules/twotoned/TwoTonedPopOut.sys.mjs",
   TwoTonedTabSleep: "resource:///modules/twotoned/TwoTonedTabSleep.sys.mjs",
   TwoTonedUI: "resource:///modules/twotoned/TwoTonedUI.sys.mjs",
@@ -46,6 +47,7 @@ export const MENU_PREFS = {
 export const MENU_ITEMS = [
   { id: "site", group: "twotoned", label: "This site's settings" },
   { id: "notes", group: "twotoned", label: "Site notes" },
+  { id: "lists", group: "twotoned", label: "Lists" },
   { id: "burner", group: "twotoned", label: "New burner tab" },
   { id: "claude", group: "twotoned", label: "Claude" },
   { id: "settings", group: "twotoned", label: "TwoToned settings" },
@@ -124,6 +126,23 @@ export const TwoTonedSiteMenu = {
     cache.content.append(view);
   },
 
+  /** The "Add this page to a list" subview, filled when it opens. */
+  _ensureListsView(doc) {
+    let id = "twotoned-lists-add-view";
+    let view = doc.getElementById(id);
+    if (!view) {
+      view = doc.createXULElement("panelview");
+      view.id = id;
+      view.className = "PanelUI-subView";
+      view.setAttribute("title", "Add to a list");
+      let body = doc.createXULElement("vbox");
+      body.className = "panel-subview-body";
+      view.append(body);
+      doc.getElementById(VIEW_ID).closest("panelmultiview").append(view);
+    }
+    return view;
+  },
+
   _render(view) {
     let doc = view.ownerDocument;
     let win = doc.defaultView;
@@ -199,6 +218,32 @@ export const TwoTonedSiteMenu = {
         });
         el.setAttribute("key", NOTES_KEY_ID);
         return [el];
+      }
+      case "lists": {
+        let items = [
+          button("Lists", () => {
+            close();
+            lazy.TwoTonedLists.openPage(win);
+          }),
+        ];
+        let url = browser.currentURI.spec;
+        if (!isPrivate && /^https?:/.test(url)) {
+          let add = button(
+            "Add this page to a list",
+            el => {
+              let listsView = this._ensureListsView(doc);
+              let target = () => ({ url, title: win.gBrowser.selectedTab.label });
+              lazy.TwoTonedLists.fillAddMenu(listsView.querySelector(".panel-subview-body"), target, {
+                button: true,
+                onDone: close,
+              }).then(() => win.PanelUI.showSubView(listsView.id, el));
+            },
+            { nav: true }
+          );
+          add.id = "twotoned-menu-lists-add";
+          items.push(add);
+        }
+        return items;
       }
       case "burner": {
         if (isPrivate) {

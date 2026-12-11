@@ -1,0 +1,258 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* Lists (lists.html): the full page and, with ?sidebar, the sidebar panel. */
+
+.page-intro {
+  max-width: 60ch;
+}
+
+.lists-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.lists-bar .add-row {
+  flex: 1;
+  display: flex;
+  gap: 8px;
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+}
+
+.list {
+  padding: 12px 16px;
+}
+
+.list-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.list-toggle {
+  appearance: none;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 650;
+  text-align: start;
+  cursor: pointer;
+}
+
+.list-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.list-toggle .count {
+  font-weight: normal;
+}
+
+.dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--list-color, var(--accent));
+}
+
+.list-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.list.collapsed .list-body {
+  display: none;
+}
+
+.list-body {
+  padding: 4px 0 8px;
+}
+
+.list-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0 12px;
+}
+
+.list-more[hidden] {
+  display: none;
+}
+
+.list-more label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 180px;
+}
+
+.colors {
+  display: flex;
+  gap: 6px;
+}
+
+.colors button {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  background: var(--swatch);
+  cursor: pointer;
+}
+
+.colors button[aria-checked="true"] {
+  border-color: var(--text);
+}
+
+.button.danger {
+  color: #e5484d;
+}
+
+.note {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  resize: none;
+  field-sizing: content;
+  min-height: 1.6em;
+  max-height: 12em;
+  margin: 4px 0;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--subtle);
+  font: inherit;
+  font-size: 13px;
+}
+
+.note:hover,
+.note:focus {
+  border-color: var(--border);
+  background: var(--control);
+  color: var(--text);
+}
+
+.items {
+  list-style: none;
+  margin: 4px 0;
+  padding: 0;
+}
+
+.item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+
+.favicon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 3px;
+}
+
+.item-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.item-title {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.item-title:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.item-host {
+  display: block;
+  font-size: 12px;
+}
+
+.item .remove {
+  flex: none;
+  padding: 2px 8px;
+  opacity: 0.6;
+}
+
+.item .remove:hover {
+  opacity: 1;
+}
+
+.add-site {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.sidebar-only {
+  display: none;
+}
+
+/* The sidebar: narrow, no header, smaller everything. */
+body.sidebar {
+  padding: 10px 10px 24px;
+  font-size: 13px;
+}
+
+body.sidebar::before,
+body.sidebar::after,
+body.sidebar .page-header,
+body.sidebar footer {
+  display: none;
+}
+
+body.sidebar .sidebar-only {
+  display: inline;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+body.sidebar .lists-bar {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+body.sidebar .list {
+  padding: 8px 10px;
+  margin-bottom: 10px;
+}
+
+body.sidebar .item-host,
+body.sidebar .list-more label {
+  font-size: 11px;
+}
+
+body.sidebar .button {
+  padding: 4px 8px;
+  font-size: 12px;
+}

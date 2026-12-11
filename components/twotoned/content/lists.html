@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src chrome: resource:; img-src chrome: data: page-icon: cached-favicon:; style-src chrome: 'unsafe-inline'; object-src 'none'"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <title>Lists</title>
+    <link rel="icon" href="chrome://browser/content/twotoned/lists.svg" />
+    <link rel="stylesheet" href="chrome://browser/content/twotoned/settings.css" />
+    <link rel="stylesheet" href="chrome://browser/content/twotoned/brand.css" />
+    <link rel="stylesheet" href="chrome://browser/content/twotoned/lists.css" />
+    <script type="module" src="chrome://browser/content/twotoned/lists.mjs"></script>
+  </head>
+  <body>
+    <header class="page-header">
+      <div>
+        <h1>Lists</h1>
+        <p class="subtle page-intro">Sites you want to keep, like a wishlist. Open a list as a tab group:
+          tabs you add, close or change in it are saved to the list. Put it away from the group's menu.
+          Lists sync with your Mozilla account.</p>
+      </div>
+    </header>
+    <main>
+      <div class="lists-bar">
+        <form id="new-list-form" class="add-row">
+          <input type="text" class="text" id="new-list-name" placeholder="New list, like Wishlist"
+                 aria-label="Name of a new list" autocomplete="off" maxlength="80" />
+          <button type="submit" class="button primary">Add list</button>
+        </form>
+        <a href="about:twotoned-lists" target="_blank" id="open-page" class="sidebar-only">Open full page</a>
+      </div>
+      <div id="lists"></div>
+      <p class="subtle empty" id="empty" hidden>No lists yet. Add one above, save a tab group to Lists from its
+        menu, or right-click a page and choose Add page to list.</p>
+    </main>
+    <template id="list-template">
+      <section class="list">
+        <div class="list-head">
+          <button type="button" class="list-toggle" aria-expanded="true">
+            <span class="dot"></span>
+            <span class="list-name"></span>
+            <span class="count subtle"></span>
+          </button>
+          <span class="list-actions">
+            <button type="button" class="button open">Open</button>
+            <button type="button" class="button more" aria-label="More for this list" title="Rename, color, delete">⋯</button>
+          </span>
+        </div>
+        <div class="list-body">
+          <div class="list-more" hidden>
+            <label>Name <input type="text" class="text rename" maxlength="80" /></label>
+            <div class="colors" role="radiogroup" aria-label="Color"></div>
+            <button type="button" class="button danger delete">Delete list</button>
+          </div>
+          <textarea class="note list-note" rows="1" maxlength="500" placeholder="A note for this list"></textarea>
+          <ul class="items"></ul>
+          <form class="add-row add-site">
+            <input type="text" class="text" placeholder="Add a site, like basspro.ca" aria-label="Address to add to this list" autocomplete="off" />
+            <button type="submit" class="button">Add</button>
+          </form>
+        </div>
+      </section>
+    </template>
+    <template id="item-template">
+      <li class="item">
+        <img class="favicon" alt="" />
+        <div class="item-main">
+          <a class="item-title" href="#"></a>
+          <span class="item-host subtle"></span>
+          <textarea class="note item-note" rows="1" maxlength="500" placeholder="Add a note"></textarea>
+        </div>
+        <button type="button" class="button remove" aria-label="Remove from list" title="Remove">✕</button>
+      </li>
+    </template>
+  </body>
+</html>

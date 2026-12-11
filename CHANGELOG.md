@@ -7,6 +7,13 @@ version number when releasing.
 
 ## 1.2.0
 
+- Lists: keep sites for later, like a wishlist, with a note on each list and
+  each site. A list opens as a tab group and stays linked to it, so tabs you
+  add, close or change are saved; "Put away in Lists" in the group's menu
+  closes it. Save any tab group to Lists, or add a page or link from the
+  TwoToned menu or the right-click menu. Find them in the new Lists sidebar
+  icon or at about:twotoned-lists. Lists sync with your Mozilla account
+  (stored as hidden bookmarks).
 - Choose the browser's font in Settings › Appearance: TwoToned's own (Geist),
   your system font or any installed font, plus a separate font for code.
   Websites keep their own fonts.

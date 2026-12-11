@@ -10,6 +10,7 @@
 import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { TwoTonedAccent } from "resource:///modules/twotoned/TwoTonedAccent.sys.mjs";
 import { TwoTonedFonts } from "resource:///modules/twotoned/TwoTonedFonts.sys.mjs";
+import { TwoTonedLists } from "resource:///modules/twotoned/TwoTonedLists.sys.mjs";
 import { TwoTonedAccounts } from "resource:///modules/twotoned/TwoTonedAccounts.sys.mjs";
 import { TwoTonedBurner } from "resource:///modules/twotoned/TwoTonedBurner.sys.mjs";
 import { TwoTonedClaude } from "resource:///modules/twotoned/TwoTonedClaude.sys.mjs";
@@ -51,6 +52,7 @@ export const TwoTonedStartup = {
     TwoTonedTabSleep.init();
     TwoTonedSync.init();
     TwoTonedStartPages.init();
+    TwoTonedLists.init();
     TwoTonedClaude.init();
     this._registerActors();
     TwoTonedSiteMenu.createWidget();

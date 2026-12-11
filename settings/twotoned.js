@@ -230,6 +230,8 @@ pref("twotoned.newtab.blocked", "[]");
 pref("twotoned.newtab.footer", "noimage");     // TwoToned footer: always, noimage (not over your image), never
 
 // ---- Look (TwoTonedAccent.sys.mjs, content/brand.css, content/firefox-pages.css) ----
+// Notes and colors for Lists (TwoTonedLists), synced; the lists are bookmarks.
+pref("twotoned.lists.meta", "");
 pref("twotoned.font.sans", "");                 // browser font: "" TwoToned, "system", or an installed font
 pref("twotoned.font.mono", "");                 // code font, the same way
 pref("twotoned.glow", "subtle");                // glow behind TwoToned's pages: subtle, strong, off

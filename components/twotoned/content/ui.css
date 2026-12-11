@@ -16,6 +16,12 @@
   display: none !important;
 }
 
+/* Tab group menu: "Put away in Lists" (TwoTonedLists) replaces Firefox's
+   "Save and close group", whose saved groups don't sync. */
+#tabGroupEditor_saveAndCloseGroup {
+  display: none !important;
+}
+
 /* The hamburger menu: its items are in the TwoToned menu. */
 #PanelUI-button {
   display: none !important;
