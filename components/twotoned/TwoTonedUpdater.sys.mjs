@@ -282,7 +282,9 @@ export const TwoTonedUpdater = {
     let isWin = lazy.AppConstants.platform == "win";
     let script = PathUtils.join(this.updatesDir, isWin ? "helper.ps1" : "helper.sh");
     let header = Object.entries(values)
-      .map(([k, v]) => (isWin ? `$${k} = ${psQuote(v)}` : `${k}=${shQuote(v)}`))
+      // PowerShell's $PID and $PROFILE are its own (and $PID can't be set),
+      // so the Windows names start with TT_.
+      .map(([k, v]) => (isWin ? `$TT_${k} = ${psQuote(v)}` : `${k}=${shQuote(v)}`))
       .join("\n");
     let body = isWin ? WINDOWS_HELPER : MAC_HELPER;
     await IOUtils.writeUTF8(script, (isWin ? "" : "#!/bin/sh\n") + header + "\n" + body);
@@ -416,52 +418,52 @@ fi
 // Untested until Windows builds exist (they wait for v1).
 const WINDOWS_HELPER = String.raw`
 $ErrorActionPreference = 'Stop'
-Start-Transcript -Path $LOG -Append | Out-Null
-$PREV = Join-Path $BACKUPS 'previous'
-$INCOMING = Join-Path $BACKUPS 'incoming'
-$EXE = Join-Path $APP 'twotoned.exe'
-function Relaunch { Start-Process $EXE -ArgumentList '-profile', ('"' + $PROFILE + '"') }
-try { Wait-Process -Id ([int]$PID) -Timeout 180 -ErrorAction SilentlyContinue } catch {}
-if (Get-Process -Id ([int]$PID) -ErrorAction SilentlyContinue) { Write-Output "The browser didn't quit; nothing changed."; exit 1 }
+Start-Transcript -Path $TT_LOG -Append | Out-Null
+$PREV = Join-Path $TT_BACKUPS 'previous'
+$INCOMING = Join-Path $TT_BACKUPS 'incoming'
+$EXE = Join-Path $TT_APP 'twotoned.exe'
+function Relaunch { Start-Process $EXE -ArgumentList '-profile', ('"' + $TT_PROFILE + '"') }
+try { Wait-Process -Id ([int]$TT_PID) -Timeout 180 -ErrorAction SilentlyContinue } catch {}
+if (Get-Process -Id ([int]$TT_PID) -ErrorAction SilentlyContinue) { Write-Output "The browser didn't quit; nothing changed."; exit 1 }
 
 function Copy-Tree($from, $to) {
   robocopy $from $to /E /NFL /NDL /NJH /NJS /XD cache2 startupCache thumbnails | Out-Null
   if ($LASTEXITCODE -ge 8) { throw "Copy failed: $from" }
 }
 
-if ($ACTION -eq 'update') {
+if ($TT_ACTION -eq 'update') {
   try {
     if (Test-Path $INCOMING) { Remove-Item $INCOMING -Recurse -Force }
-    Copy-Tree $PROFILE (Join-Path $INCOMING 'profile')
-    Copy-Tree $APP (Join-Path $INCOMING 'app')
+    Copy-Tree $TT_PROFILE (Join-Path $INCOMING 'profile')
+    Copy-Tree $TT_APP (Join-Path $INCOMING 'app')
   } catch { Write-Output "Backup failed; nothing changed. $_"; Relaunch; exit 1 }
-  $p = Start-Process -FilePath $INSTALLER -ArgumentList '/S', "/InstallDirectoryPath=$APP" -Wait -PassThru
+  $p = Start-Process -FilePath $TT_INSTALLER -ArgumentList '/S', "/InstallDirectoryPath=$TT_APP" -Wait -PassThru
   if ($p.ExitCode -ne 0) {
     Write-Output "Installer failed ($($p.ExitCode)); restoring the previous app."
-    Copy-Tree (Join-Path $INCOMING 'app') $APP
+    Copy-Tree (Join-Path $INCOMING 'app') $TT_APP
     Relaunch; exit 1
   }
-  Move-Item (Join-Path $BACKUPS 'incoming-info.json') (Join-Path $INCOMING 'info.json') -Force -ErrorAction SilentlyContinue
-  foreach ($old in @($PREV, (Join-Path $BACKUPS 'before-rollback'))) { if (Test-Path $old) { Remove-Item $old -Recurse -Force } }
+  Move-Item (Join-Path $TT_BACKUPS 'incoming-info.json') (Join-Path $INCOMING 'info.json') -Force -ErrorAction SilentlyContinue
+  foreach ($old in @($PREV, (Join-Path $TT_BACKUPS 'before-rollback'))) { if (Test-Path $old) { Remove-Item $old -Recurse -Force } }
   Move-Item $INCOMING $PREV
-  Remove-Item $INSTALLER -Force -ErrorAction SilentlyContinue
+  Remove-Item $TT_INSTALLER -Force -ErrorAction SilentlyContinue
   Write-Output 'Updated.'
   Relaunch
   exit 0
 }
 
-if ($ACTION -eq 'rollback') {
+if ($TT_ACTION -eq 'rollback') {
   if (-not (Test-Path (Join-Path $PREV 'app')) -or -not (Test-Path (Join-Path $PREV 'profile'))) {
     Write-Output 'No backup to roll back to.'; Relaunch; exit 1
   }
-  $SAVED = Join-Path $BACKUPS 'before-rollback'
+  $SAVED = Join-Path $TT_BACKUPS 'before-rollback'
   if (Test-Path $SAVED) { Remove-Item $SAVED -Recurse -Force }
-  Copy-Tree $APP (Join-Path $SAVED 'app')
-  Copy-Tree $PROFILE (Join-Path $SAVED 'profile')
-  Remove-Item $PROFILE -Recurse -Force
-  Copy-Tree (Join-Path $PREV 'profile') $PROFILE
-  Get-ChildItem $APP | Remove-Item -Recurse -Force
-  Copy-Tree (Join-Path $PREV 'app') $APP
+  Copy-Tree $TT_APP (Join-Path $SAVED 'app')
+  Copy-Tree $TT_PROFILE (Join-Path $SAVED 'profile')
+  Remove-Item $TT_PROFILE -Recurse -Force
+  Copy-Tree (Join-Path $PREV 'profile') $TT_PROFILE
+  Get-ChildItem $TT_APP | Remove-Item -Recurse -Force
+  Copy-Tree (Join-Path $PREV 'app') $TT_APP
   Remove-Item $PREV -Recurse -Force
   Write-Output "Rolled back. The newer app and profile are in $SAVED."
   Relaunch

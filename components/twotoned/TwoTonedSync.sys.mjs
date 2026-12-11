@@ -51,6 +51,15 @@ export const SYNC_PREFS = {
 
 const CONTROL = "services.sync.prefs.sync.";
 
+// Firefox only sends settings after one changes, and ignores incoming ones it
+// doesn't sync yet. So when an update adds settings to Sync (1.2.0 added the
+// sidebar's), a device could keep its old values for good. Then TwoToned
+// fetches the synced copy again once, and shares what it has after.
+const SYNCED_SET_PREF = "twotoned.sync.syncedSet";
+const SHARE_PREF = "twotoned.sync.shareAfterSync";
+const PREFS_LAST_SYNC = "services.sync.prefs.lastSync";
+const PREFS_MODIFIED = "services.sync.engine.prefs.modified";
+
 /** Firefox settings that TwoToned Settings changes (also saved with "Your TwoToned settings"). */
 export const FIREFOX_PREFS = [
   "sidebar.verticalTabs",
@@ -121,13 +130,23 @@ export const TwoTonedSync = {
     this._initialized = true;
     Services.prefs.addObserver(SYNC_PREFS.settings, () => this.apply());
     this.apply();
+    this._checkNewSettings();
+    Services.obs.addObserver(this, "weave:engine:sync:finish");
     for (let topic of SIGN_IN_TOPICS) {
       Services.obs.addObserver(this, topic);
     }
     TwoTonedToolbarSync.init();
   },
 
-  observe(subject, topic) {
+  observe(subject, topic, data) {
+    if (topic == "weave:engine:sync:finish") {
+      if (data == "prefs" && Services.prefs.getBoolPref(SHARE_PREF, false)) {
+        // The synced copy is applied; send this device's settings with it.
+        Services.prefs.clearUserPref(SHARE_PREF);
+        Services.prefs.setBoolPref(PREFS_MODIFIED, true);
+      }
+      return;
+    }
     if (SIGN_IN_TOPICS.includes(topic)) {
       this._afterSignIn().catch(console.error);
     }
@@ -196,6 +215,29 @@ export const TwoTonedSync = {
       );
     }
     return this._firefoxPrefs;
+  },
+
+  /** Refetches the synced settings once when this version syncs new ones. */
+  _checkNewSettings() {
+    if (!this.enabled) {
+      return;
+    }
+    let names = [...this.syncedPrefs(), ...this.firefoxPrefs()].sort().join(",");
+    // A short fingerprint of the list (FNV-1a), not the list itself.
+    let hash = 0x811c9dc5;
+    for (let i = 0; i < names.length; i++) {
+      hash = Math.imul(hash ^ names.charCodeAt(i), 0x01000193) >>> 0;
+    }
+    let set = `${hash.toString(16)}:${names.length}`;
+    if (Services.prefs.getStringPref(SYNCED_SET_PREF, "") == set) {
+      return;
+    }
+    Services.prefs.setStringPref(SYNCED_SET_PREF, set);
+    if (Services.prefs.prefHasUserValue(PREFS_LAST_SYNC)) {
+      // Not set on a device that has never synced: it fetches everything anyway.
+      Services.prefs.setStringPref(PREFS_LAST_SYNC, "0");
+      Services.prefs.setBoolPref(SHARE_PREF, true);
+    }
   },
 
   apply() {

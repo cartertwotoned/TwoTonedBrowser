@@ -125,6 +125,10 @@ function initUpdates() {
   let check = $("#check-updates");
   let rollback = $("#rollback");
   let rollbackStatus = $("#rollback-status");
+  $("#releases-link").addEventListener("click", event => {
+    event.preventDefault();
+    window.browsingContext.topChromeWindow.openTrustedLinkIn(event.currentTarget.href, "tab");
+  });
 
   let render = () => {
     let state = TwoTonedUpdater.state;

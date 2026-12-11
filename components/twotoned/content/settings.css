@@ -75,6 +75,15 @@ h2 {
   margin: 2px 0 0;
 }
 
+.update-fallback {
+  font-size: 12px;
+  margin: 0 0 8px;
+}
+
+.update-fallback a {
+  color: inherit;
+}
+
 section {
   background: var(--card);
   border: 1px solid var(--border);

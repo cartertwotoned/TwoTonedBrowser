@@ -5,6 +5,16 @@ section for the version being released as its release notes, so add one before
 releasing. Changes not released yet go under Unreleased; rename it to the
 version number when releasing.
 
+## Unreleased
+
+- Windows: updating from Settings closed TwoToned and never reopened it or
+  installed anything. Fixed for updates from this version on; to get this
+  version on Windows, run its installer from GitHub once.
+- Settings › Updates links to the releases on GitHub, for when an update fails.
+- Sync: settings that start syncing in an update (like the sidebar in 1.2.0)
+  now reach devices that already had their own. After updating, each device
+  fetches the synced settings once, then shares its own.
+
 ## 1.2.0
 
 - Faster on busy pages: dark websites only re-checks new content as a page changes, and the safety check does less work on each image and script when no site-check keys are set.
