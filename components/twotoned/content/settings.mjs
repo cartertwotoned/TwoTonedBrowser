@@ -14,6 +14,9 @@ import {
 const { TwoTonedUpdater, UPDATE_PREFS, UPDATE_TOPIC } = ChromeUtils.importESModule(
   "resource:///modules/twotoned/TwoTonedUpdater.sys.mjs"
 );
+const { TwoTonedFonts, FONT_PREFS, cleanFontName } = ChromeUtils.importESModule(
+  "resource:///modules/twotoned/TwoTonedFonts.sys.mjs"
+);
 const { TwoTonedAccounts, ACCOUNTS_TOPIC } = ChromeUtils.importESModule(
   "resource:///modules/twotoned/TwoTonedAccounts.sys.mjs"
 );
@@ -905,6 +908,51 @@ function initSearch(updaters) {
   );
 }
 
+/** Settings › Appearance › Font and Code font. */
+function initFonts(updaters) {
+  let selects = { sans: $("#font-sans"), mono: $("#font-mono") };
+  let current = kind => cleanFontName(Services.prefs.getStringPref(FONT_PREFS[kind], ""));
+  let show = (kind, select) => {
+    let value = current(kind);
+    // A font picked on another device that isn't installed here.
+    if (value && ![...select.options].some(option => option.value == value)) {
+      select.querySelector("option.missing")?.remove();
+      let option = new Option(`${value} (not on this device)`, value);
+      option.className = "missing";
+      select.append(option);
+    }
+    select.value = value;
+  };
+  for (let [kind, select] of Object.entries(selects)) {
+    select.addEventListener("change", () => {
+      Services.prefs.setStringPref(FONT_PREFS[kind], select.value);
+    });
+    updaters.push(() => show(kind, select));
+  }
+  // Firefox's monospace list holds every font on macOS, so keep only fonts
+  // whose narrow and wide letters are the same width.
+  let context = document.createElement("canvas").getContext("2d");
+  let fixedWidth = name => {
+    context.font = `16px "${name}", serif`;
+    let narrow = context.measureText("iiiiiiiiii").width;
+    let wide = context.measureText("MMMMMMMMMM").width;
+    return Math.abs(narrow - wide) < 0.5;
+  };
+  TwoTonedFonts.installed().then(installed => {
+    installed.mono = installed.mono.filter(fixedWidth);
+    for (let [kind, select] of Object.entries(selects)) {
+      let group = document.createElement("optgroup");
+      group.label = "Installed fonts";
+      for (let name of installed[kind]) {
+        group.append(new Option(name, name));
+      }
+      select.querySelector("option.missing")?.remove();
+      select.append(group);
+      show(kind, select);
+    }
+  }, console.error);
+}
+
 /** Settings › New tab. */
 // ---- When TwoToned starts ----
 
@@ -1727,6 +1775,7 @@ function init() {
   updaters.push(() => {
     $("#force-dark").disabled = Services.prefs.getStringPref(PREFS.mode, "dark") == "light";
   });
+  initFonts(updaters);
   updaters.push(
     bindChoice(
       "glow",

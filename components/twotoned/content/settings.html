@@ -33,7 +33,7 @@
         <button id="sections-toggle-all" class="button">Open all</button>
       </div>
       <p class="subtle" id="search-empty" role="status" hidden>No settings match that.</p>
-      <section id="appearance" data-search="theme colour color accent dark light mode glow" aria-labelledby="appearance-heading">
+      <section id="appearance" data-search="theme colour color accent dark light mode glow font typeface code monospace" aria-labelledby="appearance-heading">
         <h2 id="appearance-heading">Appearance</h2>
 
         <div class="row">
@@ -68,6 +68,22 @@
             <span class="title" id="secondary-label">Second color</span>
           </div>
           <div class="swatches" id="secondary-swatches" role="radiogroup" aria-labelledby="secondary-label"></div>
+        </div>
+
+        <div class="row">
+          <div class="label">
+            <label class="title" for="font-sans">Font</label>
+            <span class="subtle">For the browser's toolbars, menus and pages like this one. Websites keep their own fonts.</span>
+          </div>
+          <select class="select" id="font-sans"><option value="">TwoToned (Geist)</option><option value="system">System font</option></select>
+        </div>
+
+        <div class="row">
+          <div class="label">
+            <label class="title" for="font-mono">Code font</label>
+            <span class="subtle">For code, keys and addresses shown as code.</span>
+          </div>
+          <select class="select" id="font-mono"><option value="">TwoToned (Geist Mono)</option><option value="system">System font</option></select>
         </div>
 
         <div class="row">

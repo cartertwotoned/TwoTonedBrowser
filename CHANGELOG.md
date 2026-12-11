@@ -7,6 +7,9 @@ version number when releasing.
 
 ## 1.2.0
 
+- Choose the browser's font in Settings › Appearance: TwoToned's own (Geist),
+  your system font or any installed font, plus a separate font for code.
+  Websites keep their own fonts.
 - A fourth choice for when TwoToned starts: your tabs from last time plus
   the pages you choose. A page only opens if no tab already shows it, so they
   don't pile up over restarts. The startup choice and pages now sync too.

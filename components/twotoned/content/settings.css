@@ -813,7 +813,7 @@ section.collapsed > .section-body {
   word-break: break-all;
   border-radius: 8px;
   background: light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.06));
-  font-family: "TwoToned Mono", ui-monospace, monospace;
+  font-family: var(--twotoned-font-mono, "TwoToned Mono", ui-monospace, monospace);
   font-size: 12px;
   user-select: all;
 }

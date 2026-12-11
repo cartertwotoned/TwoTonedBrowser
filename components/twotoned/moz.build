@@ -16,6 +16,7 @@ EXTRA_JS_MODULES.twotoned += [
     "TwoTonedData.sys.mjs",
     "TwoTonedDomainAge.sys.mjs",
     "TwoTonedDownloads.sys.mjs",
+    "TwoTonedFonts.sys.mjs",
     "TwoTonedLock.sys.mjs",
     "TwoTonedLookalike.sys.mjs",
     "TwoTonedNewTab.sys.mjs",
