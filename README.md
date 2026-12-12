@@ -6,9 +6,9 @@
 
 <p align="center">A privacy-first browser built on Firefox, by TwoToned Studios.</p>
 
-> **Version 1.0, for Macs with Apple Silicon.** Download the `.dmg` from
+> **For Macs with Apple Silicon and 64-bit Windows.** Download the `.dmg` (Mac) or
+> the `-setup.exe` (Windows) from
 > [Releases](https://github.com/cartertwotoned/TwoTonedBrowser/releases/latest).
-> Windows builds are experimental and not supported yet.
 
 ## What it is
 
@@ -33,7 +33,8 @@ turned off or changed in Settings.
   Strong or Off) and a small TwoToned footer, and Firefox's own pages (Settings, Add-ons,
   Passwords, error pages) use TwoToned's colors and logo
 - TwoToned's font, Geist, in the browser's own windows and pages. Websites can't use or
-  detect it, so it doesn't make TwoToned users stand out
+  detect it, so it doesn't make TwoToned users stand out. You can switch to your system
+  font or any installed font in Settings › Appearance
 - Dark websites: sites use their own dark mode, and TwoToned darkens the rest
   (in private windows too, without telling sites), with a per-site switch
 - A TwoToned menu for each site: trust it, relax fingerprinting protection, or fix a broken page
@@ -108,11 +109,6 @@ turned off or changed in Settings.
   the TwoToned menu; new tabs for the site use the account you used last
 - Updates inside the browser: each one is signed, keeps your data, backs up the
   app and your profile first, and can be rolled back
-
-### Planned
-
-- Windows support (builds are experimental until tested)
-- Choose the font for the browser's own windows and pages
 
 ## Building
 

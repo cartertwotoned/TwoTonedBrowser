@@ -4,8 +4,8 @@
 #
 #   scripts/release-notes.sh VERSION [--windows]
 #
-# --windows adds the line about the Windows installer (release.sh passes it
-# when the release has one).
+# --windows says the release includes Windows (release.sh passes it when the
+# release has a Windows installer).
 source "$(dirname "$0")/common.sh"
 
 version="${1:?usage: release-notes.sh VERSION [--windows]}"
@@ -23,8 +23,8 @@ echo "$changes"
 echo
 echo "---"
 echo
-echo "Built on Firefox $FIREFOX_VERSION, for Macs with Apple Silicon. The app is unsigned: see the README for how to open it the first time."
 if [[ "${2:-}" == --windows ]]; then
-  echo
-  echo "The Windows installer is experimental and not supported yet."
+  echo "Built on Firefox $FIREFOX_VERSION, for Macs with Apple Silicon and 64-bit Windows. The apps are unsigned: see the README for how to open them the first time."
+else
+  echo "Built on Firefox $FIREFOX_VERSION, for Macs with Apple Silicon. The app is unsigned: see the README for how to open it the first time."
 fi
