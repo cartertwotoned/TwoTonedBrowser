@@ -5,7 +5,7 @@ section for the version being released as its release notes, so add one before
 releasing. Changes not released yet go under Unreleased; rename it to the
 version number when releasing.
 
-## Unreleased
+## 1.2.1
 
 - Windows: updating from Settings closed TwoToned and never reopened it or
   installed anything. Fixed for updates from this version on; to get this
