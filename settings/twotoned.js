@@ -161,6 +161,11 @@ pref("services.sync.prefs.sync.browser.safebrowsing.malware.enabled", false);
 pref("services.sync.prefs.sync.browser.safebrowsing.phishing.enabled", false);
 pref("services.sync.prefs.sync.browser.safebrowsing.downloads.enabled", false);
 
+// ---- Maximum safety (TwoTonedMaxSafety.sys.mjs): JIT, WebGL, WebAssembly, fonts ----
+pref("twotoned.maxSafety.mode", "off");          // off or everywhere
+pref("twotoned.maxSafety.blockWasm", true);      // with it on, WebAssembly is off too
+pref("twotoned.maxSafety.blockFonts", false);    // with it on, fonts sites download are off too
+
 // ---- Safety: dangerous site warnings from a list checked on the device (TwoTonedSafety.sys.mjs) ----
 pref("twotoned.safety.enabled", true);
 pref("twotoned.safety.allowed", "");

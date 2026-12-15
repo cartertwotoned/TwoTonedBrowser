@@ -27,6 +27,7 @@ import { TwoTonedTabSleep } from "resource:///modules/twotoned/TwoTonedTabSleep.
 import { TwoTonedSync } from "resource:///modules/twotoned/TwoTonedSync.sys.mjs";
 import { TwoTonedSpotlight } from "resource:///modules/twotoned/TwoTonedSpotlight.sys.mjs";
 import { TwoTonedPermissions } from "resource:///modules/twotoned/TwoTonedPermissions.sys.mjs";
+import { TwoTonedMaxSafety } from "resource:///modules/twotoned/TwoTonedMaxSafety.sys.mjs";
 import { TwoTonedSafety } from "resource:///modules/twotoned/TwoTonedSafety.sys.mjs";
 import { TwoTonedSiteMenu } from "resource:///modules/twotoned/TwoTonedSiteMenu.sys.mjs";
 import { TwoTonedStartPages } from "resource:///modules/twotoned/TwoTonedStartPages.sys.mjs";
@@ -42,7 +43,10 @@ export const TwoTonedStartup = {
       return;
     }
     this._initialized = true;
-    // First, so the first window opens already covered when locked.
+    // Before anything starts a process for web pages, which read the JIT
+    // settings when they start.
+    TwoTonedMaxSafety.init();
+    // Next, so the first window opens already covered when locked.
     TwoTonedLock.init();
     TwoTonedAccent.init();
     TwoTonedFonts.init();

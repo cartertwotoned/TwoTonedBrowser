@@ -11,6 +11,7 @@
 
 import { TwoTonedAccounts } from "resource:///modules/twotoned/TwoTonedAccounts.sys.mjs";
 import { TwoTonedBurner } from "resource:///modules/twotoned/TwoTonedBurner.sys.mjs";
+import { TwoTonedMaxSafety } from "resource:///modules/twotoned/TwoTonedMaxSafety.sys.mjs";
 import { TwoTonedDark } from "resource:///modules/twotoned/TwoTonedDark.sys.mjs";
 import { TwoTonedNotes, NOTES_KEY_ID } from "resource:///modules/twotoned/TwoTonedNotes.sys.mjs";
 import { TwoTonedSites } from "resource:///modules/twotoned/TwoTonedSites.sys.mjs";
@@ -412,6 +413,22 @@ export const TwoTonedSiteMenu = {
     } else {
       heading.textContent = site;
       this._renderSite(body, browser, site, isPrivate, note);
+    }
+    if (TwoTonedMaxSafety.on) {
+      let safety = doc.createElementNS(HTML_NS, "p");
+      safety.id = "twotoned-menu-max-safety";
+      safety.style.cssText = "margin: 0; opacity: 0.75; font-size: 0.9em;";
+      safety.textContent = "Maximum safety is on: pages may be slower, and some won't work. ";
+      let change = doc.createElementNS(HTML_NS, "a");
+      change.textContent = "Change";
+      change.href = "#";
+      change.addEventListener("click", event => {
+        event.preventDefault();
+        win.openTrustedLinkIn("about:twotoned#safety", "tab");
+        lazy.PanelMultiView.hidePopup(body.closest("panel"));
+      });
+      safety.append(change);
+      body.append(safety);
     }
     return [body];
   },

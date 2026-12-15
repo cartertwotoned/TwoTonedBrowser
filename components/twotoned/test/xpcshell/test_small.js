@@ -126,3 +126,28 @@ add_task(async function fingerprinting_level() {
   TwoTonedSites._syncExceptions();
   equal(global(), "", "back to Standard");
 });
+
+add_task(async function max_safety() {
+  const { TwoTonedMaxSafety } = ChromeUtils.importESModule("resource:///modules/twotoned/TwoTonedMaxSafety.sys.mjs");
+  let firefoxIon = Services.prefs.getBoolPref("javascript.options.ion");
+  TwoTonedMaxSafety.init();
+  ok(!TwoTonedMaxSafety.on, "off by default");
+  Services.prefs.setStringPref("twotoned.maxSafety.mode", "everywhere");
+  equal(Services.prefs.getBoolPref("javascript.options.ion"), false, "Ion off");
+  equal(Services.prefs.getBoolPref("javascript.options.baselinejit"), false, "Baseline off");
+  equal(Services.prefs.getBoolPref("javascript.options.jit_trustedprincipals"), true, "the browser keeps its JIT");
+  equal(Services.prefs.getBoolPref("webgl.disabled"), true, "WebGL off");
+  equal(Services.prefs.getBoolPref("javascript.options.wasm"), false, "WebAssembly off by default with it");
+  equal(Services.prefs.getBoolPref("gfx.downloadable_fonts.enabled"), true, "fonts stay unless chosen");
+  ok(TwoTonedMaxSafety.needsRestart, "open tabs need a restart");
+  Services.prefs.setBoolPref("twotoned.maxSafety.blockWasm", false);
+  Services.prefs.setBoolPref("twotoned.maxSafety.blockFonts", true);
+  equal(Services.prefs.getBoolPref("javascript.options.wasm"), true, "WebAssembly allowed");
+  equal(Services.prefs.getBoolPref("gfx.downloadable_fonts.enabled"), false, "fonts off");
+  Services.prefs.clearUserPref("twotoned.maxSafety.blockWasm");
+  Services.prefs.clearUserPref("twotoned.maxSafety.blockFonts");
+  Services.prefs.clearUserPref("twotoned.maxSafety.mode");
+  equal(Services.prefs.getBoolPref("javascript.options.ion"), firefoxIon, "Firefox's value back");
+  equal(Services.prefs.getBoolPref("webgl.disabled"), false, "WebGL back");
+  ok(!TwoTonedMaxSafety.needsRestart, "nothing to restart");
+});

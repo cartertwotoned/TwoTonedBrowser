@@ -904,7 +904,7 @@
         </div>
       </section>
 
-      <section id="safety" data-search="phishing malware scam dangerous lookalike downloads" aria-labelledby="safety-heading">
+      <section id="safety" data-search="phishing malware scam dangerous lookalike downloads maximum safety jit webgl webassembly wasm fonts" aria-labelledby="safety-heading">
         <h2 id="safety-heading">Safety</h2>
 
         <div class="row">
@@ -980,6 +980,44 @@
             <span class="subtle">Sites you opened anyway, which won't warn you for 30 days.</span>
           </div>
           <ul class="site-list" id="safety-allowed-list" data-empty="None."></ul>
+        </div>
+
+        <div class="row" id="max-safety-row">
+          <div class="label">
+            <label class="title" for="max-safety">Maximum safety</label>
+            <span class="subtle">Turns off the parts of the browser most used in attacks: the fast JavaScript
+              compilers and WebGL (3D graphics). Pages will be slower (JavaScript can be several times slower on
+              heavy sites) and some won't work: maps, games, 3D, video editors and some web apps. TwoToned itself
+              stays fast.</span>
+            <span class="subtle" id="max-safety-restart" hidden>Restart TwoToned to apply this to tabs that are
+              already open. <button type="button" class="link-button" id="max-safety-restart-now">Restart
+              now</button></span>
+          </div>
+          <select class="select" id="max-safety">
+            <option value="off">Off</option>
+            <option value="everywhere">Everywhere</option>
+          </select>
+        </div>
+
+        <div class="row">
+          <div class="label">
+            <label class="title" for="max-safety-wasm">Turn off WebAssembly too</label>
+            <span class="subtle">Code some sites use for heavy work, like games, editors and video calls in the
+              browser. Those stop working.</span>
+            <span class="subtle off-hint" id="max-safety-wasm-off" hidden>Turn on Maximum safety above to change
+              this.</span>
+          </div>
+          <input type="checkbox" class="switch" id="max-safety-wasm" />
+        </div>
+
+        <div class="row">
+          <div class="label">
+            <label class="title" for="max-safety-fonts">Turn off fonts that sites download</label>
+            <span class="subtle">Pages use your computer's fonts instead. Some icons become empty boxes.</span>
+            <span class="subtle off-hint" id="max-safety-fonts-off" hidden>Turn on Maximum safety above to change
+              this.</span>
+          </div>
+          <input type="checkbox" class="switch" id="max-safety-fonts" />
         </div>
       </section>
 

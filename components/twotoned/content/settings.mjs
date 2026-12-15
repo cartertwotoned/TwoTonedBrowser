@@ -33,6 +33,9 @@ const { TwoTonedDark, DARK_PREFS } = ChromeUtils.importESModule(
 const { TwoTonedSites, SITES_TOPIC } = ChromeUtils.importESModule(
   "resource:///modules/twotoned/TwoTonedSites.sys.mjs"
 );
+const { TwoTonedMaxSafety, MAX_SAFETY_PREFS, MAX_SAFETY_TOPIC } = ChromeUtils.importESModule(
+  "resource:///modules/twotoned/TwoTonedMaxSafety.sys.mjs"
+);
 const { TwoTonedSafety, SAFETY_PREFS, SAFETY_TOPIC } = ChromeUtils.importESModule(
   "resource:///modules/twotoned/TwoTonedSafety.sys.mjs"
 );
@@ -126,6 +129,44 @@ function formatDate(seconds) {
     dateStyle: "medium",
     timeStyle: "short",
   });
+}
+
+/** Maximum safety: Off or Everywhere, its two extra switches, and restarting to apply it. */
+function initMaxSafety() {
+  let update = [
+    bindChoice(
+      "max-safety",
+      () => Services.prefs.getStringPref(MAX_SAFETY_PREFS.mode, "off"),
+      value => Services.prefs.setStringPref(MAX_SAFETY_PREFS.mode, value)
+    ),
+    bindSwitch(
+      "max-safety-wasm",
+      () => Services.prefs.getBoolPref(MAX_SAFETY_PREFS.wasm, true),
+      on => Services.prefs.setBoolPref(MAX_SAFETY_PREFS.wasm, on)
+    ),
+    bindSwitch(
+      "max-safety-fonts",
+      () => Services.prefs.getBoolPref(MAX_SAFETY_PREFS.fonts, false),
+      on => Services.prefs.setBoolPref(MAX_SAFETY_PREFS.fonts, on)
+    ),
+  ];
+  let render = () => {
+    update.forEach(fn => fn());
+    setDependent("max-safety-wasm", TwoTonedMaxSafety.on);
+    setDependent("max-safety-fonts", TwoTonedMaxSafety.on);
+    $("#max-safety-restart").hidden = !TwoTonedMaxSafety.needsRestart;
+  };
+  $("#max-safety-restart-now").addEventListener("click", () => {
+    let cancel = Cc["@mozilla.org/supports-PRBool;1"].createInstance(Ci.nsISupportsPRBool);
+    Services.obs.notifyObservers(cancel, "quit-application-requested", "restart");
+    if (!cancel.data) {
+      Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit | Ci.nsIAppStartup.eRestart);
+    }
+  });
+  let observer = { observe: render };
+  Services.obs.addObserver(observer, MAX_SAFETY_TOPIC);
+  window.addEventListener("unload", () => Services.obs.removeObserver(observer, MAX_SAFETY_TOPIC));
+  render();
 }
 
 /** Password guidance: which manager, Primary Password, and saved passwords. */
@@ -2177,6 +2218,7 @@ function init() {
   );
   initUpdates();
   initSafety();
+  initMaxSafety();
   initNotes();
   updaters.push(
     bindSegmented(

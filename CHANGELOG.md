@@ -35,6 +35,10 @@ New:
   aren't affected, and trusted sites stay on Standard.
 - Letterboxing in private windows: an optional switch that adds grey margins
   so sites see a common window size.
+- Maximum safety (TwoToned Settings › Safety), off by default: turns off the
+  fast JavaScript compilers and WebGL for web pages, and optionally
+  WebAssembly and fonts that sites download. Pages are slower and some won't
+  work; TwoToned itself stays fast. The TwoToned menu says when it's on.
 
 Fixed:
 

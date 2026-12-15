@@ -23,6 +23,7 @@ EXTRA_JS_MODULES.twotoned += [
     "TwoTonedLists.sys.mjs",
     "TwoTonedLock.sys.mjs",
     "TwoTonedLookalike.sys.mjs",
+    "TwoTonedMaxSafety.sys.mjs",
     "TwoTonedNewTab.sys.mjs",
     "TwoTonedNotes.sys.mjs",
     "TwoTonedPasswords.sys.mjs",
