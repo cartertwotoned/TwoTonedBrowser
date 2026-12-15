@@ -125,6 +125,19 @@ function renderList(list) {
   open.title = list.open ? "Go to this list's tab group" : "Open this list as a tab group";
   open.addEventListener("click", () => TwoTonedLists.openList(browserWindow(), list.guid).catch(console.error));
 
+  let copy = section.querySelector(".copy");
+  // The sidebar is narrow, so the button says just "Copy" there.
+  let copyLabel = isSidebar ? "Copy" : "Copy as text";
+  copy.textContent = copyLabel;
+  copy.setAttribute("aria-label", `Copy ${list.name} as text`);
+  copy.addEventListener("click", () => {
+    Cc["@mozilla.org/widget/clipboardhelper;1"]
+      .getService(Ci.nsIClipboardHelper)
+      .copyString(TwoTonedLists.asText(list));
+    copy.textContent = "Copied";
+    setTimeout(() => (copy.textContent = copyLabel), 2000);
+  });
+
   let more = section.querySelector(".list-more");
   section.querySelector(".more").addEventListener("click", () => {
     more.hidden = !more.hidden;

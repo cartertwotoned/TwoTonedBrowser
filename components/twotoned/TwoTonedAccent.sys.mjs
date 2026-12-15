@@ -21,6 +21,29 @@ export const PREFS = {
   twoTone: "twotoned.accent.twoTone",
   mode: "twotoned.theme.mode",
   glow: "twotoned.glow",
+  // The browser's main color in each mode ("" = TwoToned's own).
+  darkBase: "twotoned.theme.darkBase",
+  lightBase: "twotoned.theme.lightBase",
+};
+
+// Choices offered for the main color, after TwoToned's own.
+export const BASE_PRESETS = {
+  dark: [
+    ["Black", "#000000"],
+    ["Graphite", "#1C1C1E"],
+    ["Navy", "#0F172A"],
+    ["Forest", "#0F1F17"],
+    ["Plum", "#1E1230"],
+    ["Espresso", "#1F1712"],
+  ],
+  light: [
+    ["White", "#FFFFFF"],
+    ["Paper", "#F5F1E8"],
+    ["Mist", "#E8EEF5"],
+    ["Mint", "#E7F3EC"],
+    ["Blush", "#F6E9EE"],
+    ["Lavender", "#ECE8F6"],
+  ],
 };
 
 // How strong the two-color glow behind TwoToned's pages is.
@@ -61,6 +84,64 @@ export function textOn(hex) {
   });
   let luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
   return luminance > 0.4 ? "#0B0C10" : "#FFFFFF";
+}
+
+/**
+ * The browser in your own main color: the theme's colors (toolbars, tabs,
+ * address bar, menus, sidebar) and TwoToned's own pages, all worked out from
+ * the one color, with text in black or white, whichever reads better.
+ */
+function baseSheet(base, accent) {
+  let text = textOn(base) == "#FFFFFF" ? "#E8EAF0" : "#1A1D26";
+  let deep = text == "#E8EAF0" ? "#000000" : "#FFFFFF";
+  let mix = (pct, other = text) => `color-mix(in srgb, ${base} ${pct}%, ${other})`;
+  let scheme = text == "#E8EAF0" ? "dark" : "light";
+  return `
+@-moz-document url-prefix("chrome://browser/content/") {
+  :root {
+    --lwt-accent-color: ${base} !important;
+    --lwt-accent-color-inactive: ${mix(97)} !important;
+    --lwt-text-color: ${text} !important;
+    --toolbar-background-color: ${mix(95)} !important;
+    --toolbar-bgcolor: ${mix(95)} !important;
+    --toolbar-text-color: ${text} !important;
+    --toolbar-color: ${text} !important;
+    --toolbar-field-background-color: ${mix(75, deep)} !important;
+    --toolbar-field-background-color-focus: ${mix(75, deep)} !important;
+    --toolbar-field-text-color: ${text} !important;
+    --toolbar-field-text-color-focus: ${text} !important;
+    --toolbar-field-border-color: ${mix(85)} !important;
+    --toolbarbutton-icon-fill: ${mix(15)} !important;
+    --toolbarseparator-color: ${mix(82)} !important;
+    --chrome-content-separator-color: ${mix(86)} !important;
+    --tab-background-color-selected: ${mix(88)} !important;
+    --tab-text-color-selected: ${text} !important;
+    --panel-background-color: ${mix(92)} !important;
+    --panel-text-color: ${text} !important;
+    --panel-border-color: ${mix(82)} !important;
+    --urlbarview-background-color-selected: color-mix(in srgb, ${base} 78%, ${accent}) !important;
+    --urlbarview-text-color-selected: ${text} !important;
+    --sidebar-background-color: ${mix(97)} !important;
+    --sidebar-text-color: ${text} !important;
+    --sidebar-border-color: ${mix(86)} !important;
+    --tabpanel-background-color: ${base} !important;
+    --newtab-background-color: ${base} !important;
+  }
+}
+@-moz-document url-prefix("chrome://browser/content/twotoned/"), url-prefix("about:twotoned") {
+  :root {
+    --bg: ${base} !important;
+    --card: ${mix(94)} !important;
+    --text: ${text} !important;
+    --subtle: color-mix(in srgb, ${text} 62%, ${base}) !important;
+    --border: ${mix(85)} !important;
+    --control: ${mix(88)} !important;
+    --page-bg: ${base} !important;
+    --page-fg: ${text} !important;
+    color-scheme: ${scheme} !important;
+  }
+}
+`;
 }
 
 function buildSheet(accent, secondary, twoTone, glow) {
@@ -124,10 +205,13 @@ export const TwoTonedAccent = {
     this._initialized = true;
     this.applyAccent();
     this._loadFirefoxPagesSheet();
-    for (let pref of [PREFS.color, PREFS.secondary, PREFS.twoTone, PREFS.glow]) {
+    for (let pref of [PREFS.color, PREFS.secondary, PREFS.twoTone, PREFS.glow, PREFS.darkBase, PREFS.lightBase]) {
       Services.prefs.addObserver(pref, () => this.applyAccent());
     }
-    Services.prefs.addObserver(PREFS.mode, () => this.applyMode());
+    Services.prefs.addObserver(PREFS.mode, () => {
+      this.applyMode();
+      this.applyAccent();
+    });
   },
 
   get accent() {
@@ -136,6 +220,15 @@ export const TwoTonedAccent = {
 
   get secondary() {
     return sanitizeColor(Services.prefs.getStringPref(PREFS.secondary, ""), DEFAULTS.secondary);
+  },
+
+  get mode() {
+    return Services.prefs.getStringPref(PREFS.mode, "dark") == "light" ? "light" : "dark";
+  },
+
+  /** The main color you picked for a mode, or null for TwoToned's own. */
+  base(mode = this.mode) {
+    return sanitizeColor(Services.prefs.getStringPref(mode == "light" ? PREFS.lightBase : PREFS.darkBase, ""), null);
   },
 
   get glow() {
@@ -161,6 +254,10 @@ export const TwoTonedAccent = {
       Services.prefs.getBoolPref(PREFS.twoTone, true),
       this.glow
     );
+    let base = this.base();
+    if (base) {
+      css += baseSheet(base, this.accent);
+    }
     let sss = Cc["@mozilla.org/content/style-sheet-service;1"].getService(
       Ci.nsIStyleSheetService
     );
@@ -174,7 +271,7 @@ export const TwoTonedAccent = {
   },
 
   async applyMode() {
-    let mode = Services.prefs.getStringPref(PREFS.mode, "dark") == "light" ? "light" : "dark";
+    let mode = this.mode;
     // Websites follow the browser: 0 = dark, 1 = light.
     Services.prefs.setIntPref(
       "layout.css.prefers-color-scheme.content-override",

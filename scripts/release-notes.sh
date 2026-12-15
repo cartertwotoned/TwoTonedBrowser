@@ -6,6 +6,10 @@
 #
 # --windows says the release includes Windows (release.sh passes it when the
 # release has a Windows installer).
+#
+# Every new release starts with the beta line (BETA_LINE). Once the
+# maintainer has installed and tested it, scripts/mark-tested.sh removes it
+# from the release on GitHub (see RELEASING.md).
 source "$(dirname "$0")/common.sh"
 
 version="${1:?usage: release-notes.sh VERSION [--windows]}"
@@ -19,6 +23,8 @@ if [[ -z "$changes" ]]; then
   exit 1
 fi
 
+echo "$BETA_LINE"
+echo
 echo "$changes"
 echo
 echo "---"

@@ -10,6 +10,9 @@
  * address comes in the query (?url=), but whether and why it's stopped is
  * worked out again here by the browser. Web pages can't open this page
  * themselves.
+ *
+ * With ?vpn=1 it's the VPN guard's page (TwoTonedVPN): no VPN is connected.
+ * It goes on to the page by itself as soon as one connects.
  */
 
 const { TwoTonedSafety, siteOf } = ChromeUtils.importESModule(
@@ -20,6 +23,9 @@ const { TwoTonedSiteCheck } = ChromeUtils.importESModule(
 );
 const { TwoTonedDomainAge } = ChromeUtils.importESModule(
   "resource:///modules/twotoned/TwoTonedDomainAge.sys.mjs"
+);
+const { TwoTonedVPN, VPN_TOPIC } = ChromeUtils.importESModule(
+  "resource:///modules/twotoned/TwoTonedVPN.sys.mjs"
 );
 
 const $ = selector => document.querySelector(selector);
@@ -131,6 +137,10 @@ async function init() {
     return;
   }
   let isPrivate = window.browsingContext.usePrivateBrowsing;
+  if (new URLSearchParams(location.search).has("vpn")) {
+    await showNoVPN(uri, isPrivate);
+    return;
+  }
   let reason = TwoTonedSafety.assess(uri.spec, isPrivate);
   let checking = new URLSearchParams(location.search).has("check");
   if (!reason && checking && TwoTonedSiteCheck.needsCheck(uri.spec, isPrivate)) {
@@ -282,6 +292,82 @@ function showLookalike(reason, host, site, open, later) {
   $("#footnote").textContent =
     `TwoToned compares addresses with the 10,000 most linked-to sites, on your computer. ${later} ` +
     "You can turn this check off in TwoToned Settings › Safety.";
+}
+
+/** The VPN guard: no VPN is connected. */
+async function showNoVPN(uri, isPrivate) {
+  let userContextId = window.browsingContext.originAttributes.userContextId;
+  let proceed = () => location.replace(uri.spec);
+  let needed = () => TwoTonedVPN.applies(isPrivate, userContextId) && !TwoTonedVPN.state?.connected;
+  if (!TwoTonedVPN.state) {
+    document.title = "Checking for a VPN";
+    $("#warning-heading").textContent = "Checking for a VPN…";
+    $("#first-choice").hidden = true;
+    await TwoTonedVPN.check();
+    $("#first-choice").hidden = false;
+  }
+  if (!needed()) {
+    proceed();
+    return;
+  }
+  let site = display(siteOf(uri.asciiHost));
+  document.body.classList.add("caution");
+  document.title = "No VPN connected";
+  $("#warning-heading").textContent = "No VPN connected";
+  setText($("#explain"), [
+    "TwoToned didn't find a VPN. Without one, ",
+    { bold: site },
+    " sees your real IP address, which shows roughly where you are, and your internet provider can see " +
+      "which sites you open. Connect your VPN and this page continues by itself.",
+  ]);
+  $("#url").textContent = uri.spec;
+
+  let browserId = window.browsingContext.top.browserId;
+  $("#go-back").addEventListener("click", goBack);
+  let once = $("#open-anyway");
+  once.textContent = "Continue without VPN";
+  once.addEventListener("click", () => {
+    TwoTonedVPN.allowOnce(browserId, siteOf(uri.asciiHost));
+    proceed();
+  });
+  let buttons = $("#first-choice");
+  let windowWide = document.createElement("button");
+  windowWide.type = "button";
+  windowWide.className = "button";
+  windowWide.textContent = "Don't ask in this window";
+  windowWide.addEventListener("click", () => {
+    TwoTonedVPN.allowWindow(window.browsingContext.topChromeWindow);
+    proceed();
+  });
+  let again = document.createElement("button");
+  again.type = "button";
+  again.className = "button";
+  again.textContent = "Check again";
+  again.addEventListener("click", async () => {
+    again.disabled = true;
+    await TwoTonedVPN.check();
+    again.disabled = false;
+    if (!needed()) {
+      proceed();
+    }
+  });
+  buttons.append(again, windowWide);
+
+  // Continue as soon as a VPN connects.
+  let observer = {
+    observe() {
+      if (!needed()) {
+        proceed();
+      }
+    },
+  };
+  Services.obs.addObserver(observer, VPN_TOPIC);
+  window.addEventListener("unload", () => Services.obs.removeObserver(observer, VPN_TOPIC));
+
+  $("#footnote").textContent =
+    "TwoToned can't see a VPN that runs on your router, or iCloud Private Relay. " +
+    "You can change or turn off this check in TwoToned Settings › Privacy.";
+  $("#go-back").focus();
 }
 
 function showNew(reason, site, open, later) {

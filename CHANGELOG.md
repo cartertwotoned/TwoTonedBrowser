@@ -7,6 +7,23 @@ version number when releasing.
 
 ## Unreleased
 
+New:
+
+- VPN guard, off unless you turn it on (Settings › Privacy): before a site opens
+  or a search runs without a VPN connected, TwoToned asks first. Choose private
+  windows and burner tabs only, or everywhere.
+- Keep history only for trusted sites, off unless you turn it on (Settings ›
+  Privacy).
+- Choose the browser's main color, separately for dark and light mode
+  (Settings › Appearance).
+- Copy a list as text (its name and one line per site) to send to someone.
+
+Fixed:
+
+- Dark websites: photos no longer come out inverted or high-contrast. Pictures
+  that load late (lazy loading) are checked again once they've loaded, and your
+  brightness and contrast levels no longer change pictures.
+
 Security and privacy fixes from a review of the code:
 
 - Dangerous site warnings use two more lists, made from phishing reports and

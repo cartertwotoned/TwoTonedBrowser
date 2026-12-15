@@ -3,6 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import {
+  BASE_PRESETS,
   DEFAULTS,
   PREFS,
   sanitizeColor,
@@ -85,6 +86,9 @@ const { sleptMessage } = ChromeUtils.importESModule(
 );
 
 import { PRESETS, buildSwatches, getColor, serviceRow } from "chrome://browser/content/twotoned/widgets.mjs";
+const { TwoTonedVPN, VPN_PREF, VPN_TOPIC } = ChromeUtils.importESModule(
+  "resource:///modules/twotoned/TwoTonedVPN.sys.mjs"
+);
 
 const $ = selector => document.querySelector(selector);
 
@@ -539,6 +543,65 @@ function bindRange(id, pref) {
       input.value = Services.prefs.getIntPref(pref, 100);
     }
     output.textContent = `${input.value}%`;
+  };
+}
+
+/**
+ * The browser's main color for the mode in use: TwoToned's own, a few
+ * presets, or any color. Dark and light mode each keep their own.
+ */
+function buildBaseSwatches(container) {
+  let currentMode = () => (Services.prefs.getStringPref(PREFS.mode, "dark") == "light" ? "light" : "dark");
+  let prefFor = mode => (mode == "light" ? PREFS.lightBase : PREFS.darkBase);
+  let shown = null;
+  let custom = document.createElement("label");
+  custom.className = "swatch custom";
+  custom.title = "Custom color";
+  let input = document.createElement("input");
+  input.type = "color";
+  input.setAttribute("aria-label", "Custom color");
+  input.addEventListener("input", () => Services.prefs.setStringPref(prefFor(currentMode()), input.value));
+  custom.append(input);
+  let buttons = [];
+
+  let build = mode => {
+    shown = mode;
+    let own = mode == "light" ? "#E6E8EE" : "#101218";
+    let presets = [["TwoToned", own, true], ...BASE_PRESETS[mode]];
+    buttons = presets.map(([name, hex, isOwn]) => {
+      let button = document.createElement("button");
+      button.type = "button";
+      button.className = "swatch";
+      button.setAttribute("role", "radio");
+      button.title = name;
+      button.setAttribute("aria-label", name);
+      button.dataset.color = isOwn ? "" : hex;
+      button.style.backgroundColor = hex;
+      button.style.boxShadow = "inset 0 0 0 1px color-mix(in srgb, currentColor 30%, transparent)";
+      button.addEventListener("click", () =>
+        isOwn ? Services.prefs.clearUserPref(prefFor(mode)) : Services.prefs.setStringPref(prefFor(mode), hex)
+      );
+      return button;
+    });
+    container.replaceChildren(...buttons, custom);
+  };
+
+  return () => {
+    let mode = currentMode();
+    if (shown != mode) {
+      build(mode);
+    }
+    let picked = sanitizeColor(Services.prefs.getStringPref(prefFor(mode), ""), "");
+    let matched = false;
+    for (let button of buttons) {
+      let selected = button.dataset.color == picked;
+      matched ||= selected;
+      button.setAttribute("aria-checked", selected);
+    }
+    custom.toggleAttribute("selected", !matched);
+    custom.style.backgroundColor = matched ? "" : picked;
+    input.value = (picked || (mode == "light" ? "#e6e8ee" : "#101218")).toLowerCase();
+    $("#base-label").textContent = mode == "light" ? "Browser color in light mode" : "Browser color in dark mode";
   };
 }
 
@@ -1791,6 +1854,7 @@ function init() {
       mode => Services.prefs.setStringPref(PREFS.mode, mode)
     )
   );
+  updaters.push(buildBaseSwatches($("#base-swatches")));
   updaters.push(buildSwatches($("#accent-swatches"), PREFS.color, DEFAULTS.color));
   updaters.push(buildSwatches($("#secondary-swatches"), PREFS.secondary, DEFAULTS.secondary));
   updaters.push(
@@ -1862,6 +1926,35 @@ function init() {
       }
     )
   );
+
+  updaters.push(
+    bindSwitch(
+      "history-trusted-only",
+      () => Services.prefs.getBoolPref("twotoned.history.trustedOnly", false),
+      on => Services.prefs.setBoolPref("twotoned.history.trustedOnly", on)
+    )
+  );
+
+  updaters.push(
+    bindChoice(
+      "vpn-guard",
+      () => TwoTonedVPN.mode,
+      mode => Services.prefs.setStringPref(VPN_PREF, mode)
+    )
+  );
+  let vpnStatus = () => {
+    let state = TwoTonedVPN.state;
+    $("#vpn-status").textContent =
+      TwoTonedVPN.mode == "off" || !state
+        ? ""
+        : state.connected
+          ? `Right now: VPN connected (${state.via}).`
+          : "Right now: no VPN found.";
+  };
+  updaters.push(vpnStatus);
+  let vpnObserver = { observe: vpnStatus };
+  Services.obs.addObserver(vpnObserver, VPN_TOPIC);
+  window.addEventListener("unload", () => Services.obs.removeObserver(vpnObserver, VPN_TOPIC));
 
   updaters.push(
     bindSwitch(

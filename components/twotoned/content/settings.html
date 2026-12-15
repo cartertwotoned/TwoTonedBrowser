@@ -49,6 +49,15 @@
 
         <div class="row column">
           <div class="label">
+            <span class="title" id="base-label">Browser color</span>
+            <span class="subtle">The main color of toolbars, tabs, menus, the sidebar and TwoToned's pages. Dark and
+              light mode each keep their own; switch modes to choose the other.</span>
+          </div>
+          <div class="swatches" id="base-swatches" role="radiogroup" aria-labelledby="base-label"></div>
+        </div>
+
+        <div class="row column">
+          <div class="label">
             <span class="title" id="accent-label">Accent color</span>
             <span class="subtle">Used for the address bar, selected tab, buttons and highlights.</span>
           </div>
@@ -177,7 +186,7 @@
           <div class="label">
             <label class="title" for="newtab-background">Background</label>
           </div>
-          <select class="select" id="newtab-background"><option value="plain">Plain (black, or white in light mode)</option><option value="accent">Your accent color</option><option value="image">An image</option></select>
+          <select class="select" id="newtab-background"><option value="plain">Plain (your browser color, or black or white)</option><option value="accent">Your accent color</option><option value="image">An image</option></select>
         </div>
         <div class="row newtab-option" id="newtab-image-row">
           <div class="label">
@@ -614,6 +623,29 @@
             <span class="subtle">Trusted sites keep theirs. Trust a site from the TwoToned menu in the toolbar.</span>
           </div>
           <input type="checkbox" class="switch" id="clear-cookies" />
+        </div>
+
+        <div class="row">
+          <div class="label">
+            <label class="title" for="history-trusted-only">Keep history only for trusted sites</label>
+            <span class="subtle">Other sites are left out of History, address bar suggestions and the new tab page.
+              Bookmarks, lists and open tabs are kept. Applies to visits from now on. Off unless you turn it on.</span>
+          </div>
+          <input type="checkbox" class="switch" id="history-trusted-only" />
+        </div>
+
+        <div class="row">
+          <div class="label">
+            <label class="title" for="vpn-guard">Warn when no VPN is connected</label>
+            <span class="subtle">Before a site opens or a search runs, TwoToned checks for a VPN and asks first
+              if there isn't one. It can't see a VPN on your router, or iCloud Private Relay.
+              <span id="vpn-status"></span></span>
+          </div>
+          <select class="select" id="vpn-guard">
+            <option value="off">Off</option>
+            <option value="private">Private windows and burner tabs</option>
+            <option value="all">Everywhere</option>
+          </select>
         </div>
 
         <div class="row">

@@ -28,7 +28,8 @@ turned off or changed in Settings.
 - Cookies and site data deleted when you close the browser, except for sites you allow
 - Strict tracking protection, fingerprinting protection and tracking-link cleaning
 - [uBlock Origin](https://github.com/gorhill/uBlock) installed on first run
-- Dark mode and vertical tabs by default, with light mode and your choice of accent colors
+- Dark mode and vertical tabs by default, with light mode and your choice of accent colors,
+  and your own main browser color for each mode
 - One look everywhere: TwoToned's pages have a soft glow in your accent colors (Subtle,
   Strong or Off) and a small TwoToned footer, and Firefox's own pages (Settings, Add-ons,
   Passwords, error pages) use TwoToned's colors and logo
@@ -46,6 +47,8 @@ turned off or changed in Settings.
 - Burner tabs (Cmd+Option+B on Mac, Ctrl+Alt+B elsewhere): their own throwaway cookie
   jar, no history, deleted when closed. Links opened from a burner are burners too
   (right-click the + button for a new tab or a new burner tab)
+- Optional: keep history only for sites you trust, and a VPN guard that asks before a
+  site opens or a search runs without a VPN (both off unless you turn them on)
 - Dangerous site warnings: pages on sites known for malware, phishing or scams are
   stopped before anything is sent to them. The check uses
   [HaGeZi's threat list](https://github.com/hagezi/dns-blocklists) and two phishing
@@ -193,14 +196,17 @@ See [Installing](#installing) for opening an unsigned build.
 ## Releases and updates
 
 `VERSION` is TwoToned's own version; `firefox-version.txt` is the Firefox it is
-built on. When Firefox releases a new version, a workflow opens a pull request
-that moves to it. Merging that pull request (or any change to `VERSION` on
-`main`) builds the Windows installer on GitHub. The maintainer then runs
+built on. When Firefox releases a new version, a daily workflow checks that
+TwoToned's patches still apply, then moves `main` to it, starts the Windows build
+on GitHub and opens an issue reminding the maintainer to publish. If a patch no
+longer applies, it opens an issue naming it instead. Any change to `VERSION` on
+`main` also builds the Windows installer on GitHub. The maintainer then runs
 `scripts/release.sh` on a Mac, which builds the Mac version, adds the Windows
 installer from GitHub, checks the Mac app contains nothing from the computer it
 was built on, signs the update feed and, after confirmation, publishes the
 release. Its release notes come from that version's section of `CHANGELOG.md`,
-so add one before releasing. (Set the repository variable `BUILD_MAC` to `true` to build the Mac
+so add one before releasing. Every new release starts with a beta note until the
+maintainer has tested it on their own devices (see [RELEASING.md](RELEASING.md)). (Set the repository variable `BUILD_MAC` to `true` to build the Mac
 version on GitHub too and publish from there instead.)
 
 Each release carries `update.json`, signed with an Ed25519 key that only the

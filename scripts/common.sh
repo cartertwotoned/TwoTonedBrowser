@@ -26,3 +26,6 @@ if [[ "$TT_WORK" == *" "* ]]; then
   echo "The work folder path must not contain spaces: $TT_WORK" >&2
   exit 1
 fi
+# The first line of a new release's notes, until the maintainer has tested it
+# (scripts/mark-tested.sh removes it). Keep it one line.
+BETA_LINE="> **Beta:** this release hasn't been tested on real Macs and Windows PCs yet. This note is removed once it has. If something goes wrong, roll back in TwoToned Settings › Updates, or install the previous release below."

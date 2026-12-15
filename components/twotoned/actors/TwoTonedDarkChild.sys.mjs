@@ -9,8 +9,10 @@
  *
  * Darkening inverts the page's lightness and keeps its hues, then turns
  * photos, videos, canvases and large background images back so they look
- * normal. Icons stay inverted so dark icons don't vanish on the dark
- * background. Small images are told apart by their pixels, read from the
+ * normal, with your brightness and contrast levels undone too. Only small
+ * images can be icons, which stay inverted so dark icons don't vanish on the
+ * dark background. Images are checked again when they load or change, so a
+ * lazy-loaded picture isn't judged by its blank placeholder. Small images are told apart by their pixels, read from the
  * browser's decoded copy so other sites' images work too: colorful, detailed
  * ones (avatars, thumbnails) are photos; flat, few-color or see-through
  * mostly-gray ones are icons. The style sheet is a user sheet, which doesn't
@@ -27,8 +29,8 @@ const SHARED_KEY = "TwoToned:Dark";
 const MEDIA_ATTR = "twotoned-media";
 const ICON_ATTR = "twotoned-icon";
 // Images up to this size (CSS pixels, both sides) are checked pixel by pixel;
-// bigger ones are always photos.
-const CHECK_SIZE = 160;
+// bigger ones are always photos, shown as they are.
+const CHECK_SIZE = 64;
 const MIN_BACKGROUND_IMAGE = 16;
 const SAMPLE = 16; // images are shrunk to SAMPLE x SAMPLE to look at them
 const MAX_SCAN = 5000;
@@ -140,9 +142,25 @@ function levels({ brightness = 100, contrast = 100 } = {}) {
   return parts.join(" ");
 }
 
+/**
+ * The filter that turns photos back: the page's filter undone, in reverse
+ * order, so your brightness and contrast levels don't change pictures either.
+ */
+function undoPage({ brightness = 100, contrast = 100 } = {}) {
+  let parts = [];
+  if (contrast != 100) {
+    parts.push(`contrast(${100 / contrast})`);
+  }
+  if (brightness != 100) {
+    parts.push(`brightness(${100 / brightness})`);
+  }
+  parts.push("hue-rotate(180deg) invert(1)");
+  return parts.join(" ");
+}
+
 function sheetFor(canvasColor, settings) {
   let frames = VIDEO_FRAMES.map(word => `iframe[src*="${word}"]`).join(", ");
-  let media = `${INVERT}${settings?.dimMedia ? " brightness(0.8)" : ""}`;
+  let media = `${undoPage(settings)}${settings?.dimMedia ? " brightness(0.8)" : ""}`;
   let css = `
     :root {
       filter: ${INVERT} ${levels(settings)} !important;
@@ -180,6 +198,14 @@ export class TwoTonedDarkChild extends JSWindowActorChild {
 
   handleEvent(event) {
     switch (event.type) {
+      case "load":
+        // An image finished loading, often a lazy-loaded one replacing a
+        // blank placeholder: look at it again, as it is now.
+        if (this._sheet && event.target?.localName == "img") {
+          this._added.add(event.target);
+          this._schedule(200);
+        }
+        break;
       case "DOMContentLoaded":
       case "pageshow":
         this._fullScan = true;
@@ -207,6 +233,11 @@ export class TwoTonedDarkChild extends JSWindowActorChild {
 
   didDestroy() {
     this._observer?.disconnect();
+    if (this._loadListener) {
+      try {
+        this.contentWindow?.removeEventListener("load", this._loadListener, { capture: true, mozSystemGroup: true });
+      } catch {}
+    }
     lazy.clearTimeout(this._timer);
   }
 
@@ -339,10 +370,9 @@ export class TwoTonedDarkChild extends JSWindowActorChild {
     for (let i = 0; i < count; i++) {
       let el = elements[i];
       if (el.localName == "img") {
+        // Until an image is known to be an icon, it's shown as a photo.
         let kind = this._imageKind(el);
-        if (kind) {
-          el.toggleAttribute(ICON_ATTR, kind == "icon");
-        }
+        el.toggleAttribute(ICON_ATTR, kind == "icon");
         continue;
       }
       let image = win.getComputedStyle(el).backgroundImage;
@@ -367,6 +397,9 @@ export class TwoTonedDarkChild extends JSWindowActorChild {
   /** "icon", "photo", or null until the image has loaded. */
   _imageKind(img) {
     let src = img.currentSrc || img.src || "";
+    if (!src) {
+      return "photo";
+    }
     if (/\.svg(\?|#|$)/i.test(src) || src.startsWith("data:image/svg")) {
       return "icon";
     }
@@ -375,12 +408,13 @@ export class TwoTonedDarkChild extends JSWindowActorChild {
     if (w > CHECK_SIZE || h > CHECK_SIZE) {
       return "photo";
     }
-    // If the pixels can't be read, guess by size: small ones are icons.
-    let guess = w <= 40 && h <= 40 ? "icon" : "photo";
+    // If the pixels can't be read, guess by size: tiny ones are icons.
+    let guess = w <= 32 && h <= 32 ? "icon" : "photo";
     if (this._kinds.has(src)) {
       return this._kinds.get(src) ?? guess;
     }
-    if (!img.complete || !img.naturalWidth) {
+    // Not loaded yet, or a 1-pixel placeholder waiting for lazy loading.
+    if (!img.complete || !img.naturalWidth || (img.naturalWidth <= 2 && img.naturalHeight <= 2)) {
       if (!this._waiting.has(img)) {
         this._waiting.add(img);
         img.addEventListener("load", () => this._schedule(200), { once: true });
@@ -484,6 +518,12 @@ export class TwoTonedDarkChild extends JSWindowActorChild {
     this._observer = new this.contentWindow.MutationObserver(records => {
       let added = false;
       for (let record of records) {
+        if (record.type == "attributes" && record.target.localName == "img") {
+          // A new picture in the same image (lazy loading swaps src).
+          added = true;
+          this._added.add(record.target);
+          continue;
+        }
         if (record.type != "childList") {
           continue;
         }
@@ -505,8 +545,13 @@ export class TwoTonedDarkChild extends JSWindowActorChild {
     this._observer.observe(doc.documentElement, {
       childList: true,
       subtree: true,
-      attributeFilter: ["class", "style", "data-theme", "data-color-mode"],
+      attributeFilter: ["class", "style", "data-theme", "data-color-mode", "src", "srcset"],
     });
+    // Image loads don't bubble, so they're caught on the way down.
+    if (!this._loadListener) {
+      this._loadListener = event => this.handleEvent(event);
+      this.contentWindow.addEventListener("load", this._loadListener, { capture: true, mozSystemGroup: true });
+    }
   }
 
   _schedule(ms, scan = true) {

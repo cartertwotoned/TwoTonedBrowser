@@ -45,6 +45,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
   TwoTonedDomainAge: "resource:///modules/twotoned/TwoTonedDomainAge.sys.mjs",
   TwoTonedLookalike: "resource:///modules/twotoned/TwoTonedLookalike.sys.mjs",
   TwoTonedSiteCheck: "resource:///modules/twotoned/TwoTonedSiteCheck.sys.mjs",
+  TwoTonedVPN: "resource:///modules/twotoned/TwoTonedVPN.sys.mjs",
 });
 
 export const SAFETY_PREFS = {
@@ -544,6 +545,28 @@ export const TwoTonedSafety = {
     let isPrivate = loadInfo.originAttributes.privateBrowsingId > 0;
     let site = siteOf(host);
 
+    // VPN guard first, so not even a site check is sent without a VPN.
+    if (topLevel) {
+      let browser = context?.top?.embedderElement;
+      if (
+        lazy.TwoTonedVPN.holds({
+          host,
+          site,
+          isPrivate,
+          userContextId: loadInfo.originAttributes.userContextId,
+          browserId,
+          browser,
+        })
+      ) {
+        channel.cancel(Cr.NS_BINDING_ABORTED);
+        let url = channel.URI.spec;
+        if (browser) {
+          Services.tm.dispatchToMainThread(() => this._load(browser, lazy.TwoTonedVPN.warningFor(url)));
+        }
+        return;
+      }
+    }
+
     let passes = this._passes.get(browserId);
     if (topLevel && passes && !passes.has(site)) {
       // A tab's pass ends when it moves to another site.
@@ -644,13 +667,16 @@ export const TwoTonedSafety = {
   },
 
   _showWarning(browser, url, { check = false } = {}) {
-    let warning = `${WARNING_URL}?${check ? "check=1&" : ""}url=${encodeURIComponent(url)}`;
+    this._load(browser, `${WARNING_URL}?${check ? "check=1&" : ""}url=${encodeURIComponent(url)}`);
+  },
+
+  _load(browser, warning) {
     try {
       browser.fixupAndLoadURIString(warning, {
         triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
       });
     } catch (e) {
-      console.error("TwoToned: couldn't show the safety warning:", e);
+      console.error("TwoToned: couldn't show the warning:", e);
     }
   },
 

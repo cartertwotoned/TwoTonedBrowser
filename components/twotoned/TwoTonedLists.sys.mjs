@@ -261,6 +261,17 @@ export const TwoTonedLists = {
       }));
   },
 
+  /**
+   * A list as plain text to send to someone: its name, then one line per site,
+   * "- Title: address" (or just the address when it has no title of its own).
+   */
+  asText(list) {
+    let lines = list.items.map(item =>
+      item.title && item.title != item.url ? `- ${item.title.replace(/\s+/g, " ").trim()}: ${item.url}` : `- ${item.url}`
+    );
+    return [list.name, ...lines].join("\n") + "\n";
+  },
+
   async createList(name, items = [], { color } = {}) {
     await this._whenReady();
     await this._ensureRoot();
