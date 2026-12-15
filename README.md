@@ -24,9 +24,11 @@ turned off or changed in Settings.
   credits Mozilla for Mozilla's services instead of calling them TwoToned's
 - Settings based on [arkenfox](https://github.com/arkenfox/user.js), adjusted to keep your history and open tabs
 - Encrypted connections only (HTTPS-Only mode, locked on)
-- Encrypted DNS through [Quad9](https://quad9.net), which also blocks known malware domains, with no account needed
+- Encrypted DNS through [Quad9](https://quad9.net), which also blocks known malware domains, with no account needed;
+  or choose Cloudflare, NextDNS or your own
 - Cookies and site data deleted when you close the browser, except for sites you allow
-- Strict tracking protection, fingerprinting protection and tracking-link cleaning
+- Strict tracking protection, fingerprinting protection (Standard, or Strong if you choose) and tracking-link
+  cleaning; Global Privacy Control, Encrypted Client Hello and bounce tracking protection
 - [uBlock Origin](https://github.com/gorhill/uBlock) installed on first run
 - Dark mode and vertical tabs by default, with light mode and your choice of accent colors,
   and your own main browser color for each mode
@@ -49,6 +51,10 @@ turned off or changed in Settings.
   (right-click the + button for a new tab or a new burner tab)
 - Optional: keep history only for sites you trust, and a VPN guard that asks before a
   site opens or a search runs without a VPN (both off unless you turn them on)
+- Maximum safety (off unless you turn it on): turns off the fast JavaScript compilers and
+  WebGL for web pages, the parts most used in attacks. Pages are slower and some won't work
+- Password guidance: a separate password manager is recommended, or the built-in one with
+  a Primary Password. Seeing saved passwords asks for your computer's password
 - Dangerous site warnings: pages on sites known for malware, phishing or scams are
   stopped before anything is sent to them. The check uses
   [HaGeZi's threat list](https://github.com/hagezi/dns-blocklists) and two phishing

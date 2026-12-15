@@ -5,7 +5,7 @@ section for the version being released as its release notes, so add one before
 releasing. Changes not released yet go under Unreleased; rename it to the
 version number when releasing.
 
-## Unreleased
+## 1.4.0
 
 New:
 
@@ -51,6 +51,8 @@ Fixed:
 - When a site's bot protection turns TwoToned away (Akamai's "Access
   Denied", used by many shops), a bar now offers to relax protection for
   that site.
+- The browser told websites it was TwoToned (in its user agent), which made
+  TwoToned users easy to pick out and could make sites refuse the browser. Websites now see Firefox's name and version, like Firefox users.
 
 ## 1.3.0
 
