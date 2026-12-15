@@ -27,6 +27,15 @@
  * patches/0014-own-sync-settings-record.patch gives TwoToned its own settings
  * record, so settings (TwoToned's and Firefox's) sync only between TwoToned
  * browsers and never change, or get changed by, Firefox on the same account.
+ *
+ * Unsent changes are kept (LOCAL_EDITS_PREF). Firefox syncs all settings as
+ * one record, and when two devices both have changes, the incoming record
+ * wins whole (its settings engine doesn't compare times). So a change made
+ * here that hadn't gone out yet was reverted when another device's older
+ * copy arrived first, along with every other unsent setting. TwoToned
+ * remembers settings changed here until they've been sent, and puts them
+ * back after an incoming record overwrote them, so they go out next.
+ * Only those settings: everything else follows the incoming record.
  */
 
 import { SHORTCUTS } from "resource:///modules/twotoned/TwoTonedShortcuts.sys.mjs";
@@ -59,6 +68,10 @@ const SYNCED_SET_PREF = "twotoned.sync.syncedSet";
 const SHARE_PREF = "twotoned.sync.shareAfterSync";
 const PREFS_LAST_SYNC = "services.sync.prefs.lastSync";
 const PREFS_MODIFIED = "services.sync.engine.prefs.modified";
+// Settings changed on this device and not sent yet: { name: { t, v } }
+// (t "d" means reset to the default).
+const LOCAL_EDITS_PREF = "twotoned.sync.localEdits";
+const MAX_LOCAL_EDITS = 200;
 
 /** Firefox settings that TwoToned Settings changes (also saved with "Your TwoToned settings"). */
 export const FIREFOX_PREFS = [
@@ -131,7 +144,13 @@ export const TwoTonedSync = {
     Services.prefs.addObserver(SYNC_PREFS.settings, () => this.apply());
     this.apply();
     this._checkNewSettings();
+    Services.obs.addObserver(this, "weave:engine:sync:start");
     Services.obs.addObserver(this, "weave:engine:sync:finish");
+    Services.obs.addObserver(this, "weave:engine:sync:error");
+    Services.prefs.addObserver("twotoned.", this);
+    for (let name of this.firefoxPrefs()) {
+      Services.prefs.addObserver(name, this);
+    }
     for (let topic of SIGN_IN_TOPICS) {
       Services.obs.addObserver(this, topic);
     }
@@ -139,7 +158,29 @@ export const TwoTonedSync = {
   },
 
   observe(subject, topic, data) {
+    if (topic == "nsPref:changed") {
+      this._recordLocalEdit(data);
+      return;
+    }
+    if (topic == "weave:engine:sync:start") {
+      if (data == "prefs") {
+        // Changes from here until it finishes are the incoming record's.
+        this._applyingIncoming = true;
+      }
+      return;
+    }
+    if (topic == "weave:engine:sync:error") {
+      if (data == "prefs") {
+        this._applyingIncoming = false;
+        this._keepLocalEdits();
+      }
+      return;
+    }
     if (topic == "weave:engine:sync:finish") {
+      if (data == "prefs") {
+        this._applyingIncoming = false;
+        this._keepLocalEdits();
+      }
       if (data == "prefs" && Services.prefs.getBoolPref(SHARE_PREF, false)) {
         // The synced copy is applied; send this device's settings with it.
         Services.prefs.clearUserPref(SHARE_PREF);
@@ -150,6 +191,103 @@ export const TwoTonedSync = {
     if (SIGN_IN_TOPICS.includes(topic)) {
       this._afterSignIn().catch(console.error);
     }
+  },
+
+  _isTracked(name) {
+    // Synced settings only change with a TwoToned update, so once is enough.
+    this._tracked ??= new Set([...this.syncedPrefs(), ...this.firefoxPrefs()]);
+    return this._tracked.has(name);
+  },
+
+  _readLocalEdits() {
+    try {
+      let edits = JSON.parse(Services.prefs.getStringPref(LOCAL_EDITS_PREF, "{}"));
+      return edits && typeof edits == "object" && !Array.isArray(edits) ? edits : {};
+    } catch {
+      return {};
+    }
+  },
+
+  _writeLocalEdits(edits) {
+    let names = Object.keys(edits);
+    if (!names.length) {
+      Services.prefs.clearUserPref(LOCAL_EDITS_PREF);
+      return;
+    }
+    // The oldest go first if there are ever too many.
+    let kept = Object.fromEntries(names.slice(-MAX_LOCAL_EDITS).map(name => [name, edits[name]]));
+    Services.prefs.setStringPref(LOCAL_EDITS_PREF, JSON.stringify(kept));
+  },
+
+  _currentValue(name) {
+    if (!Services.prefs.prefHasUserValue(name)) {
+      return { t: "d" };
+    }
+    switch (Services.prefs.getPrefType(name)) {
+      case Services.prefs.PREF_BOOL:
+        return { t: "b", v: Services.prefs.getBoolPref(name) };
+      case Services.prefs.PREF_INT:
+        return { t: "i", v: Services.prefs.getIntPref(name) };
+      default:
+        return { t: "s", v: Services.prefs.getStringPref(name) };
+    }
+  },
+
+  /** A synced setting changed on this device (not by an incoming record). */
+  _recordLocalEdit(name) {
+    if (this._applyingIncoming || this._restoring || !this.enabled || !this._isTracked(name)) {
+      return;
+    }
+    let edits = this._readLocalEdits();
+    delete edits[name]; // so it counts as the newest
+    edits[name] = this._currentValue(name);
+    this._writeLocalEdits(edits);
+  },
+
+  /**
+   * After the settings synced: edits that are still in place went out (or
+   * came back the same) and are forgotten; ones the incoming record
+   * overwrote are put back, which marks them to go out next time.
+   */
+  _keepLocalEdits() {
+    let edits = this._readLocalEdits();
+    let remaining = {};
+    this._restoring = true;
+    try {
+      for (let [name, edit] of Object.entries(edits)) {
+        let now = this._currentValue(name);
+        if (now.t == edit.t && now.v === edit.v) {
+          continue;
+        }
+        remaining[name] = edit;
+        try {
+          switch (edit.t) {
+            case "d":
+              Services.prefs.clearUserPref(name);
+              break;
+            case "b":
+              Services.prefs.setBoolPref(name, edit.v);
+              break;
+            case "i":
+              Services.prefs.setIntPref(name, edit.v);
+              break;
+            case "s":
+              Services.prefs.setStringPref(name, edit.v);
+              break;
+          }
+        } catch (e) {
+          console.error(`TwoToned: couldn't keep the change to ${name}`, e);
+          delete remaining[name];
+        }
+      }
+    } finally {
+      this._restoring = false;
+    }
+    if (Object.keys(remaining).length) {
+      // Make sure they go out even if Firefox didn't notice the change back.
+      Services.prefs.setBoolPref(PREFS_MODIFIED, true);
+    }
+    this._writeLocalEdits(remaining);
   },
 
   /** Swaps the Mozilla account tab for the Sync settings once signed in. */

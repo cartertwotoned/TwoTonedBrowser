@@ -53,3 +53,11 @@ add_task(async function import_filter() {
     ok(!isSettingPref(name), `not importable: ${name}`);
   }
 });
+
+add_task(async function bot_block() {
+  const { isBotBlock } = ChromeUtils.importESModule("resource:///modules/twotoned/TwoTonedBotBlock.sys.mjs");
+  ok(isBotBlock(403, "AkamaiGHost"), "Akamai's Access Denied");
+  ok(!isBotBlock(200, "AkamaiGHost"), "a normal Akamai page");
+  ok(!isBotBlock(403, "nginx"), "another server's 403");
+  ok(!isBotBlock(403, ""), "no Server header");
+});

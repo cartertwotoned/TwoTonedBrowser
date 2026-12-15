@@ -8,6 +8,7 @@
 EXTRA_JS_MODULES.twotoned += [
     "TwoTonedAccent.sys.mjs",
     "TwoTonedAccounts.sys.mjs",
+    "TwoTonedBotBlock.sys.mjs",
     "TwoTonedBurner.sys.mjs",
     "TwoTonedCalc.sys.mjs",
     "TwoTonedClaude.sys.mjs",

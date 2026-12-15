@@ -73,6 +73,7 @@ const OWNED_PREFS = [
   NEWTAB_PREFS.image,
 ];
 const INTERNAL_PREFS = [
+  "twotoned.sync.localEdits",
   "twotoned.update.staleNoticed",
   "twotoned.history.trustedOnlySince",
   "twotoned.history.pending",

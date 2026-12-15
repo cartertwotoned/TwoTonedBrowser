@@ -5,6 +5,20 @@ section for the version being released as its release notes, so add one before
 releasing. Changes not released yet go under Unreleased; rename it to the
 version number when releasing.
 
+## Unreleased
+
+Fixed:
+
+- Settings you changed could go back to their defaults (like the TwoToned
+  menu's order or the new-site age) when another device synced its older
+  copy first. Changes made on a device are now kept until they've synced.
+- Settings that only apply while another one is on (the new-site age, Files
+  to hold, Dark websites) looked like they did nothing when clicked. They're
+  now dimmed, with a note saying which setting turns them on.
+- When a site's bot protection turns TwoToned away (Akamai's "Access
+  Denied", used by many shops), a bar now offers to relax protection for
+  that site.
+
 ## 1.3.0
 
 New:

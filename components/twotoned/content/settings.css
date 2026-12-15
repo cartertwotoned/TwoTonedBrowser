@@ -316,9 +316,15 @@ section.collapsed > .section-body {
   background: var(--on-accent);
 }
 
-.switch:disabled {
+.switch:disabled,
+.select:disabled {
   opacity: 0.45;
   cursor: default;
+}
+
+/* A control that depends on another setting: dimmed, with a note saying which. */
+.off-hint {
+  font-style: italic;
 }
 
 .badge {

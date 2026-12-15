@@ -12,6 +12,7 @@ import { TwoTonedAccent } from "resource:///modules/twotoned/TwoTonedAccent.sys.
 import { TwoTonedFonts } from "resource:///modules/twotoned/TwoTonedFonts.sys.mjs";
 import { TwoTonedLists } from "resource:///modules/twotoned/TwoTonedLists.sys.mjs";
 import { TwoTonedAccounts } from "resource:///modules/twotoned/TwoTonedAccounts.sys.mjs";
+import { TwoTonedBotBlock } from "resource:///modules/twotoned/TwoTonedBotBlock.sys.mjs";
 import { TwoTonedBurner } from "resource:///modules/twotoned/TwoTonedBurner.sys.mjs";
 import { TwoTonedClaude } from "resource:///modules/twotoned/TwoTonedClaude.sys.mjs";
 import { TwoTonedDark } from "resource:///modules/twotoned/TwoTonedDark.sys.mjs";
@@ -47,6 +48,7 @@ export const TwoTonedStartup = {
     TwoTonedPermissions.init();
     TwoTonedSafety.init();
     TwoTonedVPN.init();
+    TwoTonedBotBlock.init();
     TwoTonedDark.init();
     TwoTonedBurner.init();
     TwoTonedAccounts.init();

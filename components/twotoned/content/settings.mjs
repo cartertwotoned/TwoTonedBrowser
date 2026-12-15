@@ -514,6 +514,18 @@ function initSites() {
   render();
 }
 
+/**
+ * A control that only applies while another setting is on: disabled (and
+ * dimmed by settings.css) when it isn't, with its note (#<id>-off) saying why.
+ */
+function setDependent(id, enabled) {
+  $(`#${id}`).disabled = !enabled;
+  let note = $(`#${id}-off`);
+  if (note) {
+    note.hidden = enabled;
+  }
+}
+
 function bindSelect(id, read, write) {
   let select = $(`#${id}`);
   select.addEventListener("change", () => write(Number(select.value)));
@@ -958,8 +970,9 @@ function initCustomizations(updaters) {
     () => {
       let level = Services.prefs.getStringPref(SAFETY_PREFS.downloadLevel, "standard");
       $("#safety-download-level-note").textContent = levelNotes[level] ?? "";
-      $("#safety-download-level").disabled = !Services.prefs.getBoolPref(SAFETY_PREFS.downloads, true);
-      $("#safety-new-days").disabled = !Services.prefs.getBoolPref(SAFETY_PREFS.newDomains, true);
+      setDependent("safety-download-level", Services.prefs.getBoolPref(SAFETY_PREFS.downloads, true));
+      // New site warnings are opt-in (off by default in twotoned.js).
+      setDependent("safety-new-days", Services.prefs.getBoolPref(SAFETY_PREFS.newDomains, false));
     }
   );
 
@@ -1881,7 +1894,7 @@ function init() {
     )
   );
   updaters.push(() => {
-    $("#force-dark").disabled = Services.prefs.getStringPref(PREFS.mode, "dark") == "light";
+    setDependent("force-dark", Services.prefs.getStringPref(PREFS.mode, "dark") != "light");
   });
   initFonts(updaters);
   updaters.push(
