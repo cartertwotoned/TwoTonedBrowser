@@ -45,10 +45,16 @@ pref("security.ssl.enable_ocsp_stapling", true);
 // WebRTC (video calls) never shares this computer's local network addresses.
 pref("media.peerconnection.ice.no_host", true);
 
-// ---- Encrypted DNS: Quad9 (free, no account, blocks known malware domains) ----
+// ---- Encrypted DNS: Quad9 by default (free, no account, blocks known malware domains) ----
 pref("network.trr.mode", 3);                     // DNS over HTTPS only, no fallback
+// The provider is chosen in TwoToned Settings; TwoTonedDNS sets network.trr.uri,
+// custom_uri and bootstrapAddr from it (these are the values before it runs).
 pref("network.trr.uri", "https://dns.quad9.net/dns-query");
 pref("network.trr.custom_uri", "https://dns.quad9.net/dns-query");
+pref("network.trr.bootstrapAddr", "9.9.9.9");
+pref("twotoned.dns.provider", "quad9");          // quad9, quad9Unfiltered, cloudflare, nextdns, custom
+pref("twotoned.dns.nextdns", "");                // NextDNS configuration ID (not synced)
+pref("twotoned.dns.custom", "");                 // custom DNS over HTTPS address (not synced)
 pref("network.trr.default_provider_uri", "https://dns.quad9.net/dns-query");
 
 // ---- Tracking protection and link cleaning ----

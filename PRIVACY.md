@@ -9,7 +9,7 @@ Even with no telemetry, some features have to contact other services:
 
 | Service | Why | What it sees |
 |---|---|---|
-| [Quad9](https://quad9.net/privacy/policy/) | Encrypted DNS, which also blocks known malware domains | The names of the sites you visit, not the pages |
+| [Quad9](https://quad9.net/privacy/policy/), or the DNS provider you choose | Encrypted DNS. Quad9 also blocks known malware domains | The names of the sites you visit, not the pages |
 | addons.mozilla.org | Installing and updating uBlock Origin and other extensions | Your IP address and extension versions |
 | Mozilla's settings service | Security lists such as revoked certificates and blocked add-ons | Your IP address and browser version |
 | DuckDuckGo (or the search engine you choose) | Searches you type | Your search terms and IP address |
@@ -20,8 +20,16 @@ Even with no telemetry, some features have to contact other services:
 | GitHub | Checking once a day for a new TwoToned version, and downloading it when you choose to update | Your IP address and the standard browser identifier (User-Agent). No cookies and no ID |
 | Mozilla's list of Firefox versions (product-details.mozilla.org) | Along with each update check: finding out whether a newer Firefox, with security fixes TwoToned doesn't have yet, is out | Your IP address. No cookies and no ID |
 
-You can change the DNS provider and search engine in Settings, and turn off the
-daily update check in TwoToned Settings › Updates.
+You can change the DNS provider (TwoToned Settings › Privacy: Quad9, Quad9
+without malware blocking, Cloudflare, NextDNS or your own) and search engine in
+Settings, and turn off the daily update check in TwoToned Settings › Updates.
+The provider you choose syncs to your other devices; a NextDNS ID or your own
+DNS address doesn't.
+
+If your computer's parental controls limit websites (on a Mac, Screen Time's
+web content limits), Firefox, and so TwoToned, uses the computer's own DNS
+instead, so those limits keep working. TwoToned Settings says so when that's
+the case.
 
 ## Always on
 

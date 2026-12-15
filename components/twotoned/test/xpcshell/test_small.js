@@ -80,3 +80,19 @@ add_task(async function ubo_selection() {
   equal(JSON.stringify(changeSelection(["user-filters", "easylist"], [], UBO_LISTS.cookieBanners)), JSON.stringify(["user-filters", "easylist"]), "other lists untouched");
   ok(Services.prefs.getDefaultBranch("").getBoolPref("twotoned.ubo.homeNetwork") && Services.prefs.getDefaultBranch("").getBoolPref("twotoned.ubo.cookieBanners"), "both switches on by default");
 });
+
+add_task(async function dns_provider() {
+  const { isValidDoHURL, isValidNextDNSID, resolverFor, PROVIDERS } = ChromeUtils.importESModule("resource:///modules/twotoned/TwoTonedDNS.sys.mjs");
+  ok(isValidDoHURL("https://dns.example.com/dns-query"), "https address");
+  ok(!isValidDoHURL("http://dns.example.com/dns-query"), "not plain http");
+  ok(!isValidDoHURL("https://user:pw@dns.example.com/"), "no logins in the address");
+  ok(!isValidDoHURL("https://dns.example.com/q#x") && !isValidDoHURL("https://a b.com/") && !isValidDoHURL("dns.example.com"), "odd addresses refused");
+  ok(isValidNextDNSID("abc123") && !isValidNextDNSID("abc12") && !isValidNextDNSID("abc/12"), "NextDNS IDs");
+  equal(resolverFor("nextdns", { nextdns: "ABC123" }).url, "https://dns.nextdns.io/abc123", "NextDNS address");
+  equal(resolverFor("nextdns", {}), null, "NextDNS without an ID");
+  equal(resolverFor("custom", { custom: "javascript:alert(1)" }), null, "custom must be https");
+  equal(resolverFor("quad9").bootstrap, "9.9.9.9", "Quad9 has its fixed IP");
+  for (let [key, p] of Object.entries(PROVIDERS)) {
+    ok(p.url === null || isValidDoHURL(p.url), `${key} address is valid`);
+  }
+});

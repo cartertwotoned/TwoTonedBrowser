@@ -110,6 +110,10 @@ const SIDEBAR_PREFS = [
 
 // Prefs, or prefixes ending in ".", that never sync.
 const NOT_SYNCED = [
+  // A NextDNS ID or custom DNS address can be personal or work on one network
+  // only; the provider choice itself syncs (TwoTonedDNS).
+  "twotoned.dns.nextdns",
+  "twotoned.dns.custom",
   "twotoned.ubo.setup",
   "twotoned.sitecheck.key.",
   "twotoned.lock.",

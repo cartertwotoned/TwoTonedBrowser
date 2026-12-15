@@ -624,10 +624,37 @@
 
         <div class="row">
           <div class="label">
-            <label class="title" for="encrypted-dns">Encrypted DNS (Quad9)</label>
-            <span class="subtle">Hides which sites you visit from your network and blocks known malware domains.</span>
+            <label class="title" for="encrypted-dns">Encrypted DNS</label>
+            <span class="subtle">Hides the names of the sites you visit from your network and internet provider.
+              The DNS provider below sees them instead.</span>
+            <span class="subtle off-hint" id="dns-parental" hidden>Off on this computer: its parental controls
+              limit websites (on a Mac, Screen Time's web content limits, or a profile that manages them), and
+              Firefox-based browsers then use the computer's own DNS so those limits work. Encrypted Client
+              Hello is off for the same reason.</span>
           </div>
           <input type="checkbox" class="switch" id="encrypted-dns" />
+        </div>
+
+        <div class="row">
+          <div class="label">
+            <label class="title" for="dns-provider">DNS provider</label>
+            <span class="subtle" id="dns-provider-about"></span>
+            <a class="subtle" id="dns-provider-policy" href="https://quad9.net/privacy/policy/">Privacy policy</a>
+          </div>
+          <select class="select" id="dns-provider">
+            <option value="quad9">Quad9</option>
+            <option value="quad9Unfiltered">Quad9 without malware blocking</option>
+            <option value="cloudflare">Cloudflare</option>
+            <option value="nextdns">NextDNS</option>
+            <option value="custom">Custom</option>
+          </select>
+        </div>
+        <div class="row column" id="dns-entry-row" hidden>
+          <form class="add-row" id="dns-entry-form">
+            <input type="text" class="text" id="dns-entry" autocomplete="off" spellcheck="false" />
+            <button type="submit" class="button">Save</button>
+          </form>
+          <span class="subtle" id="dns-entry-status" role="status"></span>
         </div>
 
         <div class="row">

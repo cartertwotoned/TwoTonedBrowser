@@ -17,6 +17,12 @@ New:
   switches in Settings › Privacy, both on: Hide cookie banners, and Protect
   devices on my home network. Lists you change in uBlock Origin yourself stay
   the way you set them.
+- Choose your encrypted DNS provider in Settings › Privacy: Quad9 (the
+  default), Quad9 without malware blocking, Cloudflare, NextDNS, or your own.
+  Each connects to its provider's fixed address, so finding the provider
+  doesn't go through your network's DNS.
+- Settings says when encrypted DNS is off because the computer's parental
+  controls limit websites (on a Mac, Screen Time's web content limits).
 
 Fixed:
 

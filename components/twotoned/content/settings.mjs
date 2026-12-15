@@ -21,6 +21,9 @@ const { TwoTonedFonts, FONT_PREFS, cleanFontName } = ChromeUtils.importESModule(
 const { TwoTonedAccounts, ACCOUNTS_TOPIC } = ChromeUtils.importESModule(
   "resource:///modules/twotoned/TwoTonedAccounts.sys.mjs"
 );
+const { TwoTonedDNS, DNS_PREFS, PROVIDERS, isValidDoHURL, isValidNextDNSID } = ChromeUtils.importESModule(
+  "resource:///modules/twotoned/TwoTonedDNS.sys.mjs"
+);
 const { TwoTonedDark, DARK_PREFS } = ChromeUtils.importESModule(
   "resource:///modules/twotoned/TwoTonedDark.sys.mjs"
 );
@@ -120,6 +123,68 @@ function formatDate(seconds) {
     dateStyle: "medium",
     timeStyle: "short",
   });
+}
+
+/** The DNS provider choice, its NextDNS ID or custom address, and why DNS may be off. */
+function initDNSProvider() {
+  let select = $("#dns-provider");
+  let row = $("#dns-entry-row");
+  let entry = $("#dns-entry");
+  let status = $("#dns-entry-status");
+  let policy = $("#dns-provider-policy");
+  policy.addEventListener("click", event => {
+    event.preventDefault();
+    window.browsingContext.topChromeWindow.openTrustedLinkIn(event.currentTarget.href, "tab");
+  });
+  select.addEventListener("change", () => {
+    status.textContent = "";
+    Services.prefs.setStringPref(DNS_PREFS.provider, select.value);
+  });
+  $("#dns-entry-form").addEventListener("submit", event => {
+    event.preventDefault();
+    let value = entry.value.trim();
+    if (select.value == "nextdns") {
+      if (!isValidNextDNSID(value)) {
+        status.textContent = "That isn't a NextDNS configuration ID. It's six letters and numbers, shown on my.nextdns.io.";
+        return;
+      }
+      Services.prefs.setStringPref(DNS_PREFS.nextdns, value.toLowerCase());
+    } else {
+      if (!isValidDoHURL(value)) {
+        status.textContent = "Enter a DNS over HTTPS address starting with https://, like https://dns.example.com/dns-query.";
+        return;
+      }
+      Services.prefs.setStringPref(DNS_PREFS.custom, value);
+    }
+    status.textContent = "Saved.";
+  });
+
+  return () => {
+    let provider = TwoTonedDNS.provider;
+    let info = PROVIDERS[provider];
+    select.value = provider;
+    $("#dns-provider-about").textContent = info.about;
+    policy.hidden = !info.policy;
+    if (info.policy) {
+      policy.href = info.policy;
+    }
+    let needsEntry = provider == "nextdns" || provider == "custom";
+    row.hidden = !needsEntry;
+    if (needsEntry) {
+      let nextdns = provider == "nextdns";
+      entry.placeholder = nextdns ? "Configuration ID, like abc123" : "https://dns.example.com/dns-query";
+      entry.setAttribute("aria-label", nextdns ? "NextDNS configuration ID" : "DNS over HTTPS address");
+      if (document.activeElement != entry) {
+        entry.value = Services.prefs.getStringPref(nextdns ? DNS_PREFS.nextdns : DNS_PREFS.custom, "");
+      }
+      if (TwoTonedDNS.current().fellBack && !status.textContent) {
+        status.textContent = nextdns
+          ? "Add your configuration ID. Until then, Quad9 is used."
+          : "Add the address. Until then, Quad9 is used.";
+      }
+    }
+    $("#dns-parental").hidden = !TwoTonedDNS.parentalControls();
+  };
 }
 
 function initUpdates() {
@@ -1934,6 +1999,7 @@ function init() {
       on => Services.prefs.setIntPref("network.trr.mode", on ? TRR_ON : TRR_OFF)
     )
   );
+  updaters.push(initDNSProvider());
   updaters.push(
     bindSwitch(
       "clear-cookies",
