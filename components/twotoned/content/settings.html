@@ -739,6 +739,66 @@
         </div>
       </section>
 
+      <section id="passwords" data-search="password passwords manager primary bitwarden 1password proton keepass logins saved" aria-labelledby="passwords-heading">
+        <h2 id="passwords-heading">Passwords</h2>
+
+        <div class="row">
+          <div class="label">
+            <label class="title" for="password-choice">Where you keep your passwords</label>
+            <span class="subtle">A separate password manager is recommended: it's protected by its own password,
+              works in every browser and on your phone, and keeps your passwords if you ever stop using TwoToned.
+              TwoToned's built-in one is fine too, with a Primary Password.</span>
+          </div>
+          <select class="select" id="password-choice">
+            <option value="">Not chosen yet</option>
+            <option value="separate">A separate password manager</option>
+            <option value="builtin">TwoToned's built-in one</option>
+          </select>
+        </div>
+
+        <div class="row column" id="passwords-separate" hidden>
+          <span class="subtle">TwoToned won't offer to save passwords. Add your manager from its official page:</span>
+          <ul class="manager-links" id="password-managers"></ul>
+          <span class="subtle" id="passwords-move" hidden></span>
+        </div>
+
+        <div class="row" id="passwords-primary">
+          <div class="label">
+            <span class="title">Primary Password</span>
+            <span class="subtle" id="primary-status"></span>
+          </div>
+          <button type="button" class="button" id="primary-set">Set a Primary Password</button>
+        </div>
+
+        <div class="row">
+          <div class="label">
+            <span class="title">Saved passwords</span>
+            <span class="subtle" id="passwords-count"></span>
+          </div>
+          <button type="button" class="button" id="passwords-open">Open saved passwords</button>
+        </div>
+
+        <details class="row column">
+          <summary class="title">Why a separate password manager?</summary>
+          <p class="subtle"><strong>Without a Primary Password, saved passwords are only lightly protected.</strong>
+            They're encrypted, but with a key kept next to them that isn't locked by anything you know. Any
+            program running on your computer as you, such as malware that steals passwords, can copy both files
+            and read every password. Those programs look for exactly these files.</p>
+          <p class="subtle"><strong>TwoToned isn't signed or notarized by Apple</strong>, so macOS gives it less
+            protection than signed apps get, and other programs can reach its files more easily.</p>
+          <p class="subtle"><strong>TwoToned is young and has one maintainer.</strong> If it ever stopped being
+            updated, a separate manager keeps your passwords safe and easy to take elsewhere. Dedicated managers
+            have independent security audits, breach alerts and passkeys, and work on your phone too.</p>
+          <p class="subtle"><strong>Phishing protection is the same either way:</strong> both fill in only on the
+            real site.</p>
+          <p class="subtle"><strong>The built-in one is reasonable</strong> if you set a Primary Password, the
+            computer is only yours and has disk encryption (FileVault on a Mac, BitLocker or Device Encryption on
+            Windows) with a login password, you keep things up to date, and you use Sync, which encrypts
+            passwords end to end, as a backup. Any password manager with a different password for every site is
+            far better than reusing passwords or keeping them in a note.</p>
+        </details>
+      </section>
+
       <section id="lock" data-search="password passcode lock touch id" aria-labelledby="lock-heading">
         <h2 id="lock-heading">App lock</h2>
 

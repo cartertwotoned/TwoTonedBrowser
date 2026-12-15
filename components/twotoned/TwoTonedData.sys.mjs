@@ -73,6 +73,8 @@ const OWNED_PREFS = [
   NEWTAB_PREFS.image,
 ];
 const INTERNAL_PREFS = [
+  "twotoned.passwords.reminded",
+  "twotoned.passwords.osAuth",
   "twotoned.ubo.setup",
   "twotoned.sync.localEdits",
   "twotoned.update.staleNoticed",

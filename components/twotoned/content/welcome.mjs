@@ -14,8 +14,12 @@ const { SERVICES, TwoTonedSiteCheck } = ChromeUtils.importESModule(
   "resource:///modules/twotoned/TwoTonedSiteCheck.sys.mjs"
 );
 
+const { TwoTonedPasswords } = ChromeUtils.importESModule(
+  "resource:///modules/twotoned/TwoTonedPasswords.sys.mjs"
+);
+
 const $ = selector => document.querySelector(selector);
-const STEPS = ["hello", "look", "start", "safety", "safebrowsing", "done"];
+const STEPS = ["hello", "look", "start", "safety", "safebrowsing", "passwords", "done"];
 let updaters = [];
 
 // ---- Steps ----
@@ -156,9 +160,32 @@ function initStart() {
   });
 }
 
+// ---- Passwords ----
+
+function initPasswords() {
+  for (let radio of document.querySelectorAll('input[name="passwords"]')) {
+    radio.addEventListener("change", () => (TwoTonedPasswords.choice = radio.value));
+  }
+  $("#welcome-primary").addEventListener("click", () => {
+    TwoTonedPasswords.setPrimaryPassword(window.browsingContext.topChromeWindow);
+    updaters.forEach(update => update());
+  });
+  updaters.push(() => {
+    let choice = TwoTonedPasswords.choice;
+    for (let radio of document.querySelectorAll('input[name="passwords"]')) {
+      radio.checked = radio.value == choice;
+    }
+    $("#welcome-primary-row").hidden = choice != "builtin";
+    let set = TwoTonedPasswords.primaryPasswordSet;
+    $("#welcome-primary").hidden = set;
+    $("#welcome-primary-status").textContent = set ? "Primary Password set." : "";
+  });
+}
+
 // ---- Start ----
 
 function init() {
+  initPasswords();
   initLook();
   initStart();
   $("#safety-services").replaceChildren(...SERVICES.filter(s => s.id != "google").map(serviceRow));

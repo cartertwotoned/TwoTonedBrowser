@@ -25,6 +25,7 @@
         <li data-for="start"></li>
         <li data-for="safety"></li>
         <li data-for="safebrowsing"></li>
+        <li data-for="passwords"></li>
         <li data-for="done"></li>
       </ol>
 
@@ -133,6 +134,32 @@
           TwoToned Settings › Safety.</p>
         <p class="sb-status" id="safebrowsing-status" role="status"></p>
         <div class="card" id="google-service"></div>
+        <div class="actions">
+          <button type="button" class="button" data-back>Back</button>
+          <button type="button" class="button" data-next>Skip</button>
+          <button type="button" class="button primary" data-next>Next</button>
+        </div>
+      </section>
+
+      <section class="step" id="passwords" aria-labelledby="passwords-heading" hidden>
+        <h1 id="passwords-heading">Your passwords</h1>
+        <p class="lead">We recommend a separate password manager, like Bitwarden, 1Password, Proton Pass or
+          KeePassXC. It's protected by its own password and works everywhere, including your phone.</p>
+        <p class="subtle">TwoToned's built-in one is fine too, with a Primary Password: without one, a program on
+          this computer could read saved passwords. You can change this later in TwoToned Settings › Passwords.</p>
+        <div class="choices">
+          <label class="choice"><input type="radio" name="passwords" value="separate" />
+            <span><span class="title">A separate password manager (recommended)</span>
+              <span class="subtle">TwoToned won't offer to save passwords. Add your manager from TwoToned
+                Settings › Passwords.</span></span></label>
+          <label class="choice"><input type="radio" name="passwords" value="builtin" />
+            <span><span class="title">TwoToned's built-in one</span>
+              <span class="subtle">Saves passwords in TwoToned, and syncs them if you use Sync.</span></span></label>
+        </div>
+        <div class="actions" id="welcome-primary-row" hidden>
+          <button type="button" class="button" id="welcome-primary">Set a Primary Password</button>
+          <span class="subtle" id="welcome-primary-status" role="status"></span>
+        </div>
         <div class="actions">
           <button type="button" class="button" data-back>Back</button>
           <button type="button" class="button" data-next>Skip</button>

@@ -23,6 +23,12 @@ New:
   doesn't go through your network's DNS.
 - Settings says when encrypted DNS is off because the computer's parental
   controls limit websites (on a Mac, Screen Time's web content limits).
+- Passwords, in Settings and the welcome tour: a separate password manager is
+  recommended (with links to Bitwarden, 1Password, Proton Pass and KeePassXC),
+  or the built-in one with a Primary Password. A one-time reminder appears if
+  passwords are saved without one.
+- Seeing, copying or exporting saved passwords now asks for your computer's
+  password first (Firefox turns this off for new profiles).
 
 Fixed:
 

@@ -55,6 +55,11 @@ pref("network.trr.bootstrapAddr", "9.9.9.9");
 pref("twotoned.dns.provider", "quad9");          // quad9, quad9Unfiltered, cloudflare, nextdns, custom
 pref("twotoned.dns.nextdns", "");                // NextDNS configuration ID (not synced)
 pref("twotoned.dns.custom", "");                 // custom DNS over HTTPS address (not synced)
+
+// ---- Passwords (TwoTonedPasswords.sys.mjs) ----
+pref("twotoned.passwords.choice", "");           // "", separate, builtin
+pref("twotoned.passwords.reminded", false);      // the one-time Primary Password reminder was shown
+pref("twotoned.passwords.osAuth", 0);            // TwoTonedPasswords turned on asking for the computer password
 pref("network.trr.default_provider_uri", "https://dns.quad9.net/dns-query");
 
 // ---- Tracking protection and link cleaning ----

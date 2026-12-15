@@ -96,3 +96,14 @@ add_task(async function dns_provider() {
     ok(p.url === null || isValidDoHURL(p.url), `${key} address is valid`);
   }
 });
+
+add_task(async function password_choice() {
+  const { TwoTonedPasswords } = ChromeUtils.importESModule("resource:///modules/twotoned/TwoTonedPasswords.sys.mjs");
+  TwoTonedPasswords.choice = "separate";
+  TwoTonedPasswords._apply();
+  equal(Services.prefs.getBoolPref("signon.rememberSignons"), false, "a separate manager: no save offers");
+  TwoTonedPasswords.choice = "builtin";
+  TwoTonedPasswords._apply();
+  equal(Services.prefs.getBoolPref("signon.rememberSignons"), true, "built-in: save offers back");
+  Services.prefs.clearUserPref("twotoned.passwords.choice");
+});

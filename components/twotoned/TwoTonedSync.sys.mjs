@@ -110,6 +110,8 @@ const SIDEBAR_PREFS = [
 
 // Prefs, or prefixes ending in ".", that never sync.
 const NOT_SYNCED = [
+  "twotoned.passwords.reminded",
+  "twotoned.passwords.osAuth",
   // A NextDNS ID or custom DNS address can be personal or work on one network
   // only; the provider choice itself syncs (TwoTonedDNS).
   "twotoned.dns.nextdns",

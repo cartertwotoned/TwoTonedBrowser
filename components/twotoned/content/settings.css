@@ -891,3 +891,13 @@ main.searching .section-toggle::after {
   text-align: center;
   margin: 24px 0;
 }
+
+/* Password managers' official pages (Passwords section). */
+.manager-links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}

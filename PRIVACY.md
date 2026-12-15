@@ -85,6 +85,12 @@ own settings, and TwoToned won't change them back.
 
 ## Your data
 
+Saved passwords stay on your device (and in Sync, encrypted, if you use it).
+Without a Primary Password, a program running on your computer could read
+them, so TwoToned recommends a separate password manager or a Primary Password
+(TwoToned Settings › Passwords). Seeing or copying them asks for your
+computer's password first.
+
 Your history, cookies and settings stay on your device. Cookies and site data
 are deleted when you close the browser, except for sites you allow.
 

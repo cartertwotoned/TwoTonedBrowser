@@ -21,6 +21,9 @@ const { TwoTonedFonts, FONT_PREFS, cleanFontName } = ChromeUtils.importESModule(
 const { TwoTonedAccounts, ACCOUNTS_TOPIC } = ChromeUtils.importESModule(
   "resource:///modules/twotoned/TwoTonedAccounts.sys.mjs"
 );
+const { TwoTonedPasswords, MANAGERS } = ChromeUtils.importESModule(
+  "resource:///modules/twotoned/TwoTonedPasswords.sys.mjs"
+);
 const { TwoTonedDNS, DNS_PREFS, PROVIDERS, isValidDoHURL, isValidNextDNSID } = ChromeUtils.importESModule(
   "resource:///modules/twotoned/TwoTonedDNS.sys.mjs"
 );
@@ -123,6 +126,60 @@ function formatDate(seconds) {
     dateStyle: "medium",
     timeStyle: "short",
   });
+}
+
+/** Password guidance: which manager, Primary Password, and saved passwords. */
+function initPasswords() {
+  let win = () => window.browsingContext.topChromeWindow;
+  let choice = $("#password-choice");
+  choice.addEventListener("change", () => (TwoTonedPasswords.choice = choice.value));
+  $("#password-managers").replaceChildren(
+    ...MANAGERS.map(manager => {
+      let li = document.createElement("li");
+      let a = document.createElement("a");
+      a.href = manager.url;
+      a.textContent = manager.name;
+      a.addEventListener("click", event => {
+        event.preventDefault();
+        win().openTrustedLinkIn(manager.url, "tab");
+      });
+      li.append(a);
+      return li;
+    })
+  );
+  $("#primary-set").addEventListener("click", () => {
+    TwoTonedPasswords.setPrimaryPassword(win());
+    refreshCounts();
+  });
+  $("#passwords-open").addEventListener("click", () => TwoTonedPasswords.openSavedPasswords(win()));
+
+  let refreshCounts = async () => {
+    let count = await TwoTonedPasswords.savedCount();
+    let set = TwoTonedPasswords.primaryPasswordSet;
+    let separate = TwoTonedPasswords.choice == "separate";
+    $("#primary-status").textContent = set
+      ? "Set. Saved passwords can't be read without it."
+      : "Not set. Without one, a program on this computer could read your saved passwords.";
+    $("#primary-set").textContent = set ? "Change Primary Password" : "Set a Primary Password";
+    $("#passwords-primary").hidden = separate && !count;
+    let saved =
+      count == 0 ? "None saved in TwoToned." : count == 1 ? "1 saved in TwoToned." : `${count} saved in TwoToned.`;
+    $("#passwords-count").textContent = TwoTonedPasswords.osAuthEnabled
+      ? `${saved} Seeing or copying them asks for your computer's password first.`
+      : saved;
+    let move = $("#passwords-move");
+    move.hidden = !(separate && count);
+    move.textContent =
+      "To move the passwords saved in TwoToned: open saved passwords, use the ••• menu › Export passwords, " +
+      "import the file into your manager, then delete the file (it isn't encrypted). Then use ••• › " +
+      "Remove all passwords.";
+  };
+
+  return () => {
+    choice.value = TwoTonedPasswords.choice;
+    $("#passwords-separate").hidden = TwoTonedPasswords.choice != "separate";
+    refreshCounts();
+  };
 }
 
 /** The DNS provider choice, its NextDNS ID or custom address, and why DNS may be off. */
@@ -2000,6 +2057,7 @@ function init() {
     )
   );
   updaters.push(initDNSProvider());
+  updaters.push(initPasswords());
   updaters.push(
     bindSwitch(
       "clear-cookies",

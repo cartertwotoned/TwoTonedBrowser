@@ -151,3 +151,8 @@ h1 {
 .sb-status {
   font-weight: 600;
 }
+
+/* A row of buttons that's only there sometimes (the Primary Password one). */
+.actions[hidden] {
+  display: none;
+}
