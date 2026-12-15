@@ -61,8 +61,8 @@ pref("twotoned.startup.pages", "[]");
 pref("twotoned.startup.mode", "newtab");
 pref("twotoned.theme.darkBase", ""); // "" = TwoToned's own
 pref("twotoned.theme.lightBase", "");
-pref("twotoned.history.trustedOnly", false);
-pref("twotoned.vpn.guard", "off"); // off by default: no VPN checks at all // keep history only for trusted sites
+pref("twotoned.history.trustedOnly", false); // keep history only for trusted sites
+pref("twotoned.vpn.guard", "off"); // off by default: no VPN checks at all
 pref("twotoned.sites.relaxed", "");
 pref("twotoned.sites.fixed", "");
 // Trusted sites and their toggles, mirrored from site permissions so they sync.
