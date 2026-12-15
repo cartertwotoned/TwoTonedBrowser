@@ -27,12 +27,15 @@ curl -sSfL -o SHA256SUMS.asc "$base/SHA256SUMS.asc"
 curl -sSfL -o KEY "$base/KEY"
 home="$(mktemp -d)"
 trap 'rm -rf "${home:?}"' EXIT
-gpg --homedir "$home" --batch --quiet --import KEY 2>/dev/null
-status="$(gpg --homedir "$home" --batch --status-fd 1 --verify SHA256SUMS.asc SHA256SUMS 2>/dev/null || true)"
+# KEY holds old, expired subkeys too, so gpg may report import problems:
+# only the signature check below decides.
+gpg --homedir "$home" --batch --quiet --import KEY 2>"$home/import.log" || true
+status="$(gpg --homedir "$home" --batch --status-fd 1 --verify SHA256SUMS.asc SHA256SUMS 2>"$home/verify.log" || true)"
 # VALIDSIG's last field is the main key the signing subkey belongs to.
 signer="$(awk '$2 == "VALIDSIG" { print $NF }' <<<"$status")"
 if [[ "$signer" != "$MOZILLA_RELEASE_KEY" ]]; then
   echo "SHA256SUMS for Firefox $FIREFOX_VERSION isn't signed by Mozilla's release key. Not building it." >&2
+  cat "$home/import.log" "$home/verify.log" >&2
   rm -f SHA256SUMS
   exit 1
 fi
