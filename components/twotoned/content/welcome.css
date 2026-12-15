@@ -147,3 +147,7 @@ h1 {
 .card > .row:first-child {
   border-top: none;
 }
+
+.sb-status {
+  font-weight: 600;
+}

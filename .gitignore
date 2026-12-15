@@ -17,3 +17,6 @@ TwoTonedNewLogoTransparent.png
 *.xpi
 __pycache__/
 .venv/
+
+# Lint tools (tools/lint)
+node_modules/

@@ -238,7 +238,7 @@
         </div>
       </section>
 
-      <section id="tabs" data-search="vertical horizontal sidebar sleep unload" aria-labelledby="tabs-heading">
+      <section id="tabs" data-search="vertical horizontal sidebar sleep unload bookmarks toolbar bar" aria-labelledby="tabs-heading">
         <h2 id="tabs-heading">Tabs</h2>
         <div class="row">
           <div class="label">
@@ -266,6 +266,18 @@
               are burners: nothing they do is kept. Links still open normally.</span>
           </div>
           <input type="checkbox" class="switch" id="burner-new-tabs" />
+        </div>
+
+        <div class="row">
+          <div class="label">
+            <label class="title" for="bookmarks-bar">Bookmarks toolbar</label>
+            <span class="subtle">Where the toolbar under the address bar shows. It only appears once it has bookmarks.</span>
+          </div>
+          <select class="select" id="bookmarks-bar">
+            <option value="newtab">On new tabs</option>
+            <option value="always">On every page</option>
+            <option value="never">Hidden</option>
+          </select>
         </div>
 
         <div class="row">
@@ -628,8 +640,9 @@
         <div class="row">
           <div class="label">
             <label class="title" for="history-trusted-only">Keep history only for trusted sites</label>
-            <span class="subtle">Other sites are left out of History, address bar suggestions and the new tab page.
-              Bookmarks, lists and open tabs are kept. Applies to visits from now on. Off unless you turn it on.</span>
+            <span class="subtle">Visits to other sites are removed from History, address bar suggestions and the
+              new tab page right after they're recorded. The page cache and open tabs' Back and Forward aren't
+              affected, and bookmarks and lists are kept. Applies to visits from now on. Off unless you turn it on.</span>
           </div>
           <input type="checkbox" class="switch" id="history-trusted-only" />
         </div>
@@ -638,7 +651,10 @@
           <div class="label">
             <label class="title" for="vpn-guard">Warn when no VPN is connected</label>
             <span class="subtle">Before a site opens or a search runs, TwoToned checks for a VPN and asks first
-              if there isn't one. It can't see a VPN on your router, or iCloud Private Relay.
+              if there isn't one, and says so if it disconnects. Tabs already open and the browser's own
+              background connections aren't stopped: use your VPN app's kill switch for that. On Windows,
+              TwoToned can tell a VPN is connected but not that all traffic goes through it. It can't see a
+              VPN on your router, or iCloud Private Relay.
               <span id="vpn-status"></span></span>
           </div>
           <select class="select" id="vpn-guard">
@@ -777,6 +793,7 @@
           </div>
           <input type="checkbox" class="switch" id="safety-enabled" />
         </div>
+        <p class="update-notice" id="safebrowsing-line" role="status"></p>
 
         <div class="row">
           <div class="label">

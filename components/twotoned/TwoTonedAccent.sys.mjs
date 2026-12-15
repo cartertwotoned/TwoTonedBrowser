@@ -91,7 +91,7 @@ export function textOn(hex) {
  * address bar, menus, sidebar) and TwoToned's own pages, all worked out from
  * the one color, with text in black or white, whichever reads better.
  */
-function baseSheet(base, accent) {
+export function baseSheet(base, accent) {
   let text = textOn(base) == "#FFFFFF" ? "#E8EAF0" : "#1A1D26";
   let deep = text == "#E8EAF0" ? "#000000" : "#FFFFFF";
   let mix = (pct, other = text) => `color-mix(in srgb, ${base} ${pct}%, ${other})`;

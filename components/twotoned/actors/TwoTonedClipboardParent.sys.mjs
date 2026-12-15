@@ -50,7 +50,7 @@ function preview(text) {
 }
 
 /** The first few characters, the rest as dots, and the length. */
-function masked(text) {
+export function masked(text) {
   let oneLine = text.replace(/\s+/g, " ").trim();
   let chars = [...oneLine];
   // At most a quarter of it, so little of a short password shows.

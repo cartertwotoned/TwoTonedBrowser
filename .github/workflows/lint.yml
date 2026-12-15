@@ -1,0 +1,24 @@
+# Fails on risky HTML and eval in TwoToned's privileged code
+# (tools/lint/eslint.config.mjs). Runs on every push and pull request.
+name: Lint
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Install the lint tools (exact versions from the lockfile)
+        working-directory: tools/lint
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Lint
+        working-directory: tools/lint
+        run: npm run lint

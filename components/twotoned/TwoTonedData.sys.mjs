@@ -73,6 +73,9 @@ const OWNED_PREFS = [
   NEWTAB_PREFS.image,
 ];
 const INTERNAL_PREFS = [
+  "twotoned.update.staleNoticed",
+  "twotoned.history.trustedOnlySince",
+  "twotoned.history.pending",
   "twotoned.ui.version",
   "twotoned.version",
   "twotoned.update.lastCheck",
@@ -98,7 +101,7 @@ const INTERNAL_PREFIXES = ["twotoned.windows.", "twotoned.bookmarks.", "twotoned
 
 // ---- Helpers ----
 
-function isSettingPref(name) {
+export function isSettingPref(name) {
   if (FIREFOX_PREFS.includes(name)) {
     return true;
   }

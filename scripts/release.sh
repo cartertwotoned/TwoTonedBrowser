@@ -104,6 +104,11 @@ fi
 assets=(--asset "macos-arm64=$out/TwoToned-$version-macos-arm64.dmg")
 [[ -f "$out/TwoToned-$version-windows-x64-setup.exe" ]] && assets+=(--asset "windows-x64=$out/TwoToned-$version-windows-x64-setup.exe")
 TWOTONED_UPDATE_KEY="" "$venv/bin/python" "$TT_REPO/scripts/sign-update.py" --key "$key" --out "$out" "${assets[@]}"
+# Each download needs its minisign signature (README › Check your download).
+for f in "$out"/*.dmg "$out"/*.exe; do
+  [[ -f "$f" ]] || continue
+  [[ -s "$f.minisig" ]] || fail "no signature for $(basename "$f")"
+done
 
 # Release notes: this version's section of CHANGELOG.md.
 if [[ -f "$out/TwoToned-$version-windows-x64-setup.exe" ]]; then

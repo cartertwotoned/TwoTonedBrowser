@@ -276,7 +276,16 @@ export const TwoTonedSiteCheck = {
         this._notify();
       });
     }
-    for (let pref of [KEY_PREF("google"), SAFETY_PREFS.enabled, SAFETY_PREFS.downloads]) {
+    // The key and Safety switches decide; the Safe Browsing prefs themselves
+    // are watched too, so anything else changing them (Sync, about:config)
+    // is put back to what the key says.
+    for (let pref of [
+      KEY_PREF("google"),
+      SAFETY_PREFS.enabled,
+      SAFETY_PREFS.downloads,
+      ...Object.values(SAFE_BROWSING_SWITCHES),
+      ...Object.keys(SAFE_BROWSING).map(provider => `browser.safebrowsing.provider.${provider}.`),
+    ]) {
       Services.prefs.addObserver(pref, () => this._applySafeBrowsing());
     }
     this._applySafeBrowsing();
@@ -289,21 +298,39 @@ export const TwoTonedSiteCheck = {
    * downloads" in Settings › Safety.
    */
   _applySafeBrowsing() {
+    // Its own changes below would call it again.
+    if (this._applying) {
+      return;
+    }
+    this._applying = true;
+    try {
+      this._writeSafeBrowsing();
+    } finally {
+      this._applying = false;
+    }
+  },
+
+  _writeSafeBrowsing() {
     let key = this.key("google");
     let on = !!key && Services.prefs.getBoolPref(SAFETY_PREFS.enabled, true);
     let prefs = Services.prefs;
     for (let [provider, urls] of Object.entries(SAFE_BROWSING)) {
       let base = `browser.safebrowsing.provider.${provider}.`;
       for (let [name, url] of Object.entries(urls)) {
+        let wanted = url.replace("KEY", encodeURIComponent(key));
         if (on) {
-          prefs.setStringPref(base + name, url.replace("KEY", encodeURIComponent(key)));
-        } else {
+          if (prefs.getStringPref(base + name, "") != wanted) {
+            prefs.setStringPref(base + name, wanted);
+          }
+        } else if (prefs.prefHasUserValue(base + name)) {
           prefs.clearUserPref(base + name);
         }
       }
       if (on) {
-        prefs.setBoolPref(base + "excludeFromGoogleSafeBrowsingKeyCheck", true);
-      } else {
+        if (!prefs.getBoolPref(base + "excludeFromGoogleSafeBrowsingKeyCheck", false)) {
+          prefs.setBoolPref(base + "excludeFromGoogleSafeBrowsingKeyCheck", true);
+        }
+      } else if (prefs.prefHasUserValue(base + "excludeFromGoogleSafeBrowsingKeyCheck")) {
         prefs.clearUserPref(base + "excludeFromGoogleSafeBrowsingKeyCheck");
       }
     }
@@ -311,8 +338,10 @@ export const TwoTonedSiteCheck = {
     for (let [kind, pref] of Object.entries(SAFE_BROWSING_SWITCHES)) {
       // Off is TwoToned's default (settings/twotoned.js), so clearing turns it off.
       if (kind == "downloads" ? downloads : on) {
-        prefs.setBoolPref(pref, true);
-      } else {
+        if (!prefs.getBoolPref(pref, false)) {
+          prefs.setBoolPref(pref, true);
+        }
+      } else if (prefs.prefHasUserValue(pref)) {
         prefs.clearUserPref(pref);
       }
     }

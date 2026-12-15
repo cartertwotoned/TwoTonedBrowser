@@ -8,11 +8,13 @@
    bookmarks toolbar stays out of the way until it has a bookmark. While
    customizing the toolbar it still shows, so buttons can be dragged to it.
    If you put other buttons on it, it shows for those, without the message.
-   Only once Firefox has filled it ([initialized]), which needs it shown. */
+   twotoned-no-bookmarks is set by TwoTonedUI from the bookmarks themselves:
+   Firefox's own "empty" marker is only updated while the toolbar is shown,
+   so hiding by it could hide a toolbar that has bookmarks (1.2.0 to 1.2.1). */
 #personal-toolbar-empty {
   display: none !important;
 }
-:root:not([customizing]) #PersonalToolbar[initialized]:has(> #personal-toolbar-empty:not([hidden])):not(:has(> toolbarbutton, > toolbaritem:not(#personal-bookmarks), > toolbarspacer, > toolbarspring, > toolbarseparator)) {
+:root:not([customizing]) #PersonalToolbar[twotoned-no-bookmarks]:not(:has(> toolbarbutton, > toolbaritem:not(#personal-bookmarks), > toolbarspacer, > toolbarspring, > toolbarseparator)) {
   display: none !important;
 }
 

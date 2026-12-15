@@ -44,6 +44,7 @@ export const UPDATE_PREFS = {
   lastPublished: "twotoned.update.lastPublished", // newest feed date seen
   firefoxLatest: "twotoned.update.firefoxLatest", // "163.0.1|first seen (ms)"
   firefoxNoticed: "twotoned.update.firefoxNoticed", // Firefox version last told about
+  staleNoticed: "twotoned.update.staleNoticed", // when the "checks failing" bar was last shown (ms)
   version: "twotoned.version",
 };
 
@@ -54,6 +55,8 @@ const FIREFOX_VERSION_RE = /^\d+\.\d+(\.\d+)?$/;
 const BEHIND_NOTICE_DAYS = 3;
 // How long update checks can fail before Settings says so.
 export const STALE_DAYS = 7;
+// After this long, a bar says so too (at most once a week).
+const STALE_BAR_DAYS = 14;
 
 export const UPDATE_TOPIC = "twotoned-update-state";
 const VERSION_RE = /^\d+\.\d+\.\d+$/;
@@ -173,9 +176,14 @@ export const TwoTonedUpdater = {
     let manifest = await this.check();
     if (manifest) {
       this._showInfobars(manifest);
-    } else {
-      this._maybeShowBehindNotice();
+      return;
     }
+    if (this.state?.status == "error" && Date.now() - (this._firefoxCheckedAt ?? 0) > hours * HOUR_MS) {
+      // GitHub didn't answer (or was blocked): still find out about Firefox.
+      await this._checkFirefox();
+    }
+    this._maybeShowBehindNotice();
+    this._maybeShowStaleNotice();
   },
 
   async _fetchBytes(url) {
@@ -259,9 +267,11 @@ export const TwoTonedUpdater = {
   /**
    * Asks Mozilla for the newest Firefox, so Settings can say when the Firefox
    * TwoToned is built on has had security fixes TwoToned doesn't have yet.
-   * Only alongside a TwoToned update check. Failing is fine.
+   * With each TwoToned update check, and on its own (at the same interval)
+   * while those checks fail. Failing is fine.
    */
   async _checkFirefox() {
+    this._firefoxCheckedAt = Date.now();
     try {
       let response = await fetch(FIREFOX_VERSIONS_URL, { cache: "no-store", credentials: "omit" });
       let latest = (await response.json())?.LATEST_FIREFOX_VERSION;
@@ -339,6 +349,46 @@ export const TwoTonedUpdater = {
           },
         ]
       );
+    }
+  },
+
+  /**
+   * Update checks have failed for STALE_BAR_DAYS: a bar says so (once a week
+   * at most), since TwoToned can't tell whether security updates are out.
+   */
+  _maybeShowStaleNotice() {
+    let days = this.staleDays;
+    let shown = Number(Services.prefs.getStringPref(UPDATE_PREFS.staleNoticed, "0")) || 0;
+    if (!days || days < STALE_BAR_DAYS || Date.now() - shown < 7 * DAY_MS) {
+      return;
+    }
+    Services.prefs.setStringPref(UPDATE_PREFS.staleNoticed, String(Date.now()));
+    for (let win of Services.wm.getEnumerator("navigator:browser")) {
+      let box = win.gNotificationBox;
+      if (!box || box.getNotificationWithValue("twotoned-update-stale")) {
+        continue;
+      }
+      box.appendNotification(
+        "twotoned-update-stale",
+        {
+          label:
+            `TwoToned hasn't been able to check for updates for ${days} days, so it can't tell you about ` +
+            "security fixes. Check your connection, or look at the releases page.",
+          priority: box.PRIORITY_WARNING_MEDIUM,
+        },
+        [
+          {
+            label: "Open Updates",
+            callback: () => {
+              win.switchToTabHavingURI("about:twotoned#updates", true, {
+                triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
+              });
+              this.check();
+              return true;
+            },
+          },
+        ]
+      ).catch(console.error);
     }
   },
 
@@ -516,6 +566,9 @@ INCOMING="$BACKUPS/incoming"
 mkdir -p "$BACKUPS" && chmod 700 "$BACKUPS"
 
 # Moves the secrets (see above) from profile $1 into profile $2.
+# An older Firefox opens the newer files: logins.json and key4.db only ever
+# upgrade, and cookies.sqlite is reused if the columns it needs are there
+# (otherwise only the cookies start over).
 move_secrets() {
   for name in cookies.sqlite cookies.sqlite-wal cookies.sqlite-shm logins.json logins-backup.json key4.db \
               sessionstore.jsonlz4 sessionstore-backups; do

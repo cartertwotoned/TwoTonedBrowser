@@ -1,0 +1,55 @@
+// VPN guard rules, clipboard masking, colors, settings import.
+const { TwoTonedVPN, VPN_PREF, isLocal } = ChromeUtils.importESModule("resource:///modules/twotoned/TwoTonedVPN.sys.mjs");
+const { BURNER_MIN } = ChromeUtils.importESModule("resource:///modules/twotoned/TwoTonedBurner.sys.mjs");
+const { masked } = ChromeUtils.importESModule("resource:///modules/twotoned/actors/TwoTonedClipboardParent.sys.mjs");
+const { sanitizeColor, baseSheet } = ChromeUtils.importESModule("resource:///modules/twotoned/TwoTonedAccent.sys.mjs");
+const { isSettingPref } = ChromeUtils.importESModule("resource:///modules/twotoned/TwoTonedData.sys.mjs");
+
+add_task(async function vpn() {
+  Services.prefs.setStringPref(VPN_PREF, "off");
+  ok(!TwoTonedVPN.applies(true, 0), "off: applies nowhere");
+  Services.prefs.setStringPref(VPN_PREF, "private");
+  ok(TwoTonedVPN.applies(true, 0) && TwoTonedVPN.applies(false, BURNER_MIN + 2), "private: private windows and burners");
+  ok(!TwoTonedVPN.applies(false, 0), "private: not normal tabs");
+  Services.prefs.setStringPref(VPN_PREF, "all");
+  TwoTonedVPN._state = { connected: false, via: "" };
+  let tab = { host: "example.com", site: "example.com", isPrivate: false, userContextId: 0, browserId: 7 };
+  ok(TwoTonedVPN.holds(tab), "no VPN: a site is held");
+  ok(!TwoTonedVPN.holds({ ...tab, host: "192.168.1.1" }), "a local address isn't");
+  TwoTonedVPN.allowOnce(7, "example.com");
+  ok(!TwoTonedVPN.holds(tab), "continue once lets that site through in that tab");
+  ok(TwoTonedVPN.holds({ ...tab, host: "other.com", site: "other.com" }), "but not another site");
+  ok(TwoTonedVPN.holds(tab), "and the pass ended on leaving");
+  TwoTonedVPN._state = { connected: true, via: "utun4" };
+  ok(!TwoTonedVPN.holds(tab), "with a VPN nothing is held");
+  for (let [host, local] of [["::1", true], ["[::1]", true], ["fd00::5", true], ["fe80::1", true], ["2001:db8::1", false], ["10.0.0.2", true], ["172.32.0.1", false], ["printer.local", true], ["example.com", false]]) {
+    equal(isLocal(host), local, `isLocal(${host})`);
+  }
+  Services.prefs.clearUserPref(VPN_PREF);
+});
+
+add_task(async function masking() {
+  equal(masked("hunter2hunter2"), "“hun••••••••” (14 characters)", "a quarter at most, then dots");
+  equal(masked("abc"), "“•••” (3 characters)", "nothing of a very short one");
+  equal(masked("a"), "“•” (1 character)", "one character");
+});
+
+add_task(async function colors() {
+  equal(sanitizeColor("#12abEF", null), "#12ABEF", "a hex color is kept");
+  for (let bad of ["red", "#123", "#12345g", "#123456;}", "url(x)", 5, null]) {
+    equal(sanitizeColor(bad, null), null, `refused: ${bad}`);
+  }
+  let dark = baseSheet("#0F172A", "#1FB0E6");
+  ok(dark.includes("--lwt-accent-color: #0F172A !important"), "the sheet uses the base color");
+  ok(dark.includes("--lwt-text-color: #E8EAF0"), "light text on a dark base");
+  ok(baseSheet("#F5F5F5", "#1FB0E6").includes("--lwt-text-color: #1A1D26"), "dark text on a light base");
+  let opens = (dark.match(/{/g) ?? []).length;
+  equal((dark.match(/}/g) ?? []).length, opens, "braces balance");
+});
+
+add_task(async function import_filter() {
+  ok(isSettingPref("twotoned.theme.darkBase"), "a setting can be imported");
+  for (let name of ["twotoned.update.lastPublished", "twotoned.update.staleNoticed", "twotoned.history.pending", "twotoned.claude.port", "network.trr.uri", "browser.safebrowsing.phishing.enabled", "twotoned.sitecheck.key.google"]) {
+    ok(!isSettingPref(name), `not importable: ${name}`);
+  }
+});

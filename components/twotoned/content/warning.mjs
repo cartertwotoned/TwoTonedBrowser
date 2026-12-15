@@ -365,8 +365,9 @@ async function showNoVPN(uri, isPrivate) {
   window.addEventListener("unload", () => Services.obs.removeObserver(observer, VPN_TOPIC));
 
   $("#footnote").textContent =
-    "TwoToned can't see a VPN that runs on your router, or iCloud Private Relay. " +
-    "You can change or turn off this check in TwoToned Settings › Privacy.";
+    "This asks before new pages open. It doesn't stop tabs that are already open or the browser's own " +
+    "background connections: for that, use your VPN app's kill switch. TwoToned can't see a VPN that runs " +
+    "on your router, or iCloud Private Relay. You can change or turn off this check in TwoToned Settings › Privacy.";
   $("#go-back").focus();
 }
 

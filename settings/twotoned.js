@@ -120,6 +120,11 @@ pref("network.connectivity-service.enabled", false);
 pref("browser.safebrowsing.malware.enabled", false);
 pref("browser.safebrowsing.phishing.enabled", false);
 pref("browser.safebrowsing.downloads.enabled", false);
+// These follow each device's own Google key (TwoTonedSiteCheck), so they must
+// not sync: a device without a key would switch Safe Browsing off on one with.
+pref("services.sync.prefs.sync.browser.safebrowsing.malware.enabled", false);
+pref("services.sync.prefs.sync.browser.safebrowsing.phishing.enabled", false);
+pref("services.sync.prefs.sync.browser.safebrowsing.downloads.enabled", false);
 
 // ---- Safety: dangerous site warnings from a list checked on the device (TwoTonedSafety.sys.mjs) ----
 pref("twotoned.safety.enabled", true);
@@ -225,6 +230,7 @@ pref("twotoned.defaultBrowser.asked", false);   // asks once, in the first windo
 
 // ---- New tab page (TwoTonedNewTab.sys.mjs, content/newtab.html) ----
 pref("browser.startup.homepage", "chrome://browser/content/twotoned/newtab.html");
+pref("twotoned.bookmarksBar.show", "newtab");  // bookmarks toolbar, when it has bookmarks: newtab, always, never
 pref("twotoned.newtab.enabled", true);          // false = a blank page
 pref("twotoned.newtab.background", "plain");    // plain (black, or white in light mode), accent, image
 pref("twotoned.newtab.image", "");

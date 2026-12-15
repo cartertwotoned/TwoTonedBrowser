@@ -140,13 +140,15 @@ TwoToned's signing key, the same key that signs in-browser updates. Checking it
 proves the file came from TwoToned and wasn't changed. Install
 [minisign](https://jedisct1.github.io/minisign/) (`brew install minisign` on a Mac,
 `winget install jedisct1.minisign` on Windows), download the file and its
-`.minisig` into the same folder, then run:
+`.minisig` into the same folder (signatures start with version 1.3.0), then run
+this with your file's name in place of `FILE`, for example
+`TwoToned-1.3.0-macos-arm64.dmg`:
 
 ```bash
-minisign -Vm TwoToned-1.2.1-macos-arm64.dmg -P RWT+grxYYkaqZtGowFF0TL2D5PgPcSI2sW3fxdqzUWVPxidOScGnjgfm
+minisign -Vm FILE -P RWT+grxYYkaqZtGowFF0TL2D5PgPcSI2sW3fxdqzUWVPxidOScGnjgfm
 ```
 
-with your file's name. It should say `Signature and comment signature verified`.
+It should say `Signature and comment signature verified`.
 Without minisign, compare the file's SHA-256 with the one in the release notes:
 `shasum -a 256 FILE` on a Mac, or `Get-FileHash FILE` in PowerShell on Windows.
 

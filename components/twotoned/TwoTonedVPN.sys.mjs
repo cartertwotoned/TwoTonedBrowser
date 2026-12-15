@@ -11,6 +11,14 @@
  *
  * While it's off, nothing here runs: no checks, no warnings.
  *
+ * What it doesn't cover: it asks before new pages open in tabs. Pages already
+ * open (and what they load), the browser's own background connections
+ * (updates, Sync, safety lists), extensions and calls already running carry
+ * on without a VPN. A VPN app's kill switch covers those. If the VPN drops,
+ * a bar in each affected window says so. While the guard is on, WebRTC only
+ * offers the address of the connection in use (no local addresses), so a
+ * call can't reveal the network behind the VPN.
+ *
  * How a VPN is spotted:
  * - Mac and Linux: the route the computer would use to reach a public
  *   address (9.9.9.9; nothing is sent there). A VPN carries it through its
@@ -33,6 +41,7 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   BURNER_MAX: "resource:///modules/twotoned/TwoTonedBurner.sys.mjs",
   BURNER_MIN: "resource:///modules/twotoned/TwoTonedBurner.sys.mjs",
+  PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
   Subprocess: "resource://gre/modules/Subprocess.sys.mjs",
   setInterval: "resource://gre/modules/Timer.sys.mjs",
   clearInterval: "resource://gre/modules/Timer.sys.mjs",
@@ -52,16 +61,25 @@ const NETWORK_TOPICS = [
 ];
 
 /** Addresses on this computer or the local network: never held. */
-function isLocal(host) {
+export function isLocal(host) {
+  host = String(host).toLowerCase().replace(/^\[|\]$/g, "");
+  if (host.includes(":")) {
+    // IPv6: loopback, unique local (fc00::/7) and link-local (fe80::/10).
+    let first = host.startsWith("::") ? 0 : parseInt(host.split(":")[0], 16);
+    return /^(0*:)*:?0*1$/.test(host) || (first & 0xfe00) == 0xfc00 || (first & 0xffc0) == 0xfe80;
+  }
   return (
     host == "localhost" ||
     host.endsWith(".localhost") ||
     host.endsWith(".local") ||
-    /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)/.test(host) ||
-    host == "::1" ||
-    host == "[::1]"
+    /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)/.test(host)
   );
 }
+
+// While the guard is on, WebRTC leaves out local addresses (set on the
+// default branch, so it's never saved and ends when the guard is off).
+const WEBRTC_NO_HOST = "media.peerconnection.ice.no_host";
+const DISCONNECTED_BAR = "twotoned-vpn-disconnected";
 
 export const TwoTonedVPN = {
   // null until the first check has answered.
@@ -94,6 +112,7 @@ export const TwoTonedVPN = {
         Services.obs.addObserver(this, topic);
       }
       this._timer = lazy.setInterval(() => this.check(), RECHECK_MS);
+      Services.prefs.getDefaultBranch("").setBoolPref(WEBRTC_NO_HOST, true);
       this.check();
     } else if (!on && this._watching) {
       this._watching = false;
@@ -104,6 +123,8 @@ export const TwoTonedVPN = {
       this._timer = null;
       this._state = null;
       this._passes.clear();
+      Services.prefs.getDefaultBranch("").setBoolPref(WEBRTC_NO_HOST, false);
+      this._clearBars();
     }
     Services.obs.notifyObservers(null, VPN_TOPIC);
   },
@@ -123,7 +144,13 @@ export const TwoTonedVPN = {
       .then(found => {
         this._checking = null;
         let changed = found.connected != this._state?.connected || found.via != this._state?.via;
+        let dropped = this._state?.connected && !found.connected;
         this._state = { ...found, checkedAt: Date.now() };
+        if (dropped && this.mode != "off") {
+          this._showDisconnected();
+        } else if (found.connected) {
+          this._clearBars();
+        }
         if (changed) {
           Services.obs.notifyObservers(null, VPN_TOPIC);
         }
@@ -196,6 +223,43 @@ export const TwoTonedVPN = {
     }
     this._passes.delete(browserId);
     return true;
+  },
+
+  /**
+   * The VPN dropped: says so in each window the guard covers (every window,
+   * or private windows and windows with burner tabs).
+   */
+  _showDisconnected() {
+    for (let win of Services.wm.getEnumerator("navigator:browser")) {
+      if (win.closed || !win.gNotificationBox) {
+        continue;
+      }
+      let isPrivate = lazy.PrivateBrowsingUtils.isWindowPrivate(win);
+      let covered =
+        this.mode == "all" ||
+        isPrivate ||
+        win.gBrowser.tabs.some(tab => this.applies(false, tab.userContextId));
+      if (!covered || win.gNotificationBox.getNotificationWithValue(DISCONNECTED_BAR)) {
+        continue;
+      }
+      win.gNotificationBox
+        .appendNotification(DISCONNECTED_BAR, {
+          label:
+            "Your VPN disconnected. Pages already open are still connected without it; " +
+            "TwoToned will ask before new ones open.",
+          priority: win.gNotificationBox.PRIORITY_WARNING_HIGH,
+        })
+        .catch(console.error);
+    }
+  },
+
+  _clearBars() {
+    for (let win of Services.wm.getEnumerator("navigator:browser")) {
+      let bar = win.gNotificationBox?.getNotificationWithValue(DISCONNECTED_BAR);
+      if (bar) {
+        win.gNotificationBox.removeNotification(bar);
+      }
+    }
   },
 
   /** Continue without a VPN: this tab, until it goes to another site. */

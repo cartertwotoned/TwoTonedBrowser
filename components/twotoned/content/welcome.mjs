@@ -10,10 +10,12 @@ import { buildSwatches, getColor, serviceRow } from "chrome://browser/content/tw
 const { TwoTonedStartPages } = ChromeUtils.importESModule(
   "resource:///modules/twotoned/TwoTonedStartPages.sys.mjs"
 );
-const { SERVICES } = ChromeUtils.importESModule("resource:///modules/twotoned/TwoTonedSiteCheck.sys.mjs");
+const { SERVICES, TwoTonedSiteCheck } = ChromeUtils.importESModule(
+  "resource:///modules/twotoned/TwoTonedSiteCheck.sys.mjs"
+);
 
 const $ = selector => document.querySelector(selector);
-const STEPS = ["hello", "look", "start", "safety", "done"];
+const STEPS = ["hello", "look", "start", "safety", "safebrowsing", "done"];
 let updaters = [];
 
 // ---- Steps ----
@@ -159,7 +161,13 @@ function initStart() {
 function init() {
   initLook();
   initStart();
-  $("#safety-services").replaceChildren(...SERVICES.map(serviceRow));
+  $("#safety-services").replaceChildren(...SERVICES.filter(s => s.id != "google").map(serviceRow));
+  $("#google-service").replaceChildren(...SERVICES.filter(s => s.id == "google").map(serviceRow));
+  updaters.push(() => {
+    $("#safebrowsing-status").textContent = TwoTonedSiteCheck.safeBrowsing
+      ? "Safe Browsing is on."
+      : "Safe Browsing is off: TwoToned's own lists only.";
+  });
 
   for (let button of document.querySelectorAll("[data-next]")) {
     button.addEventListener("click", () => move(1));
@@ -177,7 +185,7 @@ function init() {
 
   let refresh = () => updaters.forEach(update => update());
   refresh();
-  const watched = ["twotoned.", "sidebar.verticalTabs", "browser.startup."];
+  const watched = ["twotoned.", "sidebar.verticalTabs", "browser.startup.", "browser.safebrowsing.phishing.enabled"];
   let observer = { observe: refresh };
   for (let pref of watched) {
     Services.prefs.addObserver(pref, observer);

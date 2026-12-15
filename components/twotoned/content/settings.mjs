@@ -255,10 +255,12 @@ function initSafety() {
     ) {
       parts.push("the last update of a list didn't work, TwoToned will try again");
     }
-    if (TwoTonedSiteCheck.safeBrowsing) {
-      parts.push("Google Safe Browsing is on with your key");
-    }
     status.textContent = parts.join(" · ");
+    $("#safebrowsing-line").textContent = TwoTonedSiteCheck.safeBrowsing
+      ? "Phishing protection: Google Safe Browsing (with your key) and TwoToned's lists."
+      : TwoTonedSafety.enabled
+        ? "Phishing protection: TwoToned's lists only. Add a Google key below for Safe Browsing, which catches more."
+        : "Phishing protection is off.";
 
     $("#safety-allowed-list").replaceChildren(
       ...TwoTonedSafety.listAllowed().map(({ domain, expiry, kind }) => {
@@ -276,9 +278,11 @@ function initSafety() {
   let observer = { observe: render };
   Services.obs.addObserver(observer, SAFETY_TOPIC);
   Services.obs.addObserver(observer, SITECHECK_TOPIC); // Safe Browsing follows the Google key
+  Services.prefs.addObserver("browser.safebrowsing.phishing.enabled", observer);
   window.addEventListener("unload", () => {
     Services.obs.removeObserver(observer, SAFETY_TOPIC);
     Services.obs.removeObserver(observer, SITECHECK_TOPIC);
+    Services.prefs.removeObserver("browser.safebrowsing.phishing.enabled", observer);
   });
   render();
 }
@@ -844,6 +848,11 @@ function initCustomizations(updaters) {
       "burner-new-tabs",
       () => Services.prefs.getBoolPref(BURNER_PREFS.newTabs, false),
       on => Services.prefs.setBoolPref(BURNER_PREFS.newTabs, on)
+    ),
+    bindChoice(
+      "bookmarks-bar",
+      () => Services.prefs.getStringPref("twotoned.bookmarksBar.show", "newtab"),
+      value => Services.prefs.setStringPref("twotoned.bookmarksBar.show", value)
     )
   );
 

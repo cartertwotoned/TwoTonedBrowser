@@ -20,6 +20,9 @@ New:
 
 Fixed:
 
+- The bookmarks toolbar didn't show, even with bookmarks on it (since
+  1.2.0). It now shows on new tabs once it has bookmarks, and a new setting
+  (Settings › Tabs › Bookmarks toolbar) can show it on every page instead.
 - Dark websites: photos no longer come out inverted or high-contrast. Pictures
   that load late (lazy loading) are checked again once they've loaded, and your
   brightness and contrast levels no longer change pictures.

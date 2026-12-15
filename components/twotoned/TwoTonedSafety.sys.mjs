@@ -101,6 +101,35 @@ export const LISTS = [
   },
 ];
 
+/**
+ * Shared hosts the lists sometimes name because a phishing email passed
+ * through them, but that ordinary email and links rely on. They only send
+ * you on to somewhere else, and that next address is checked like any other,
+ * so a phishing link through them is still stopped where it lands. Each
+ * entry covers the host and everything under it. Hosts that show people's
+ * own pages (Mailchimp pages, HubSpot sites, Adobe's shared assets,
+ * Flipsnack, S3 buckets) are left off on purpose: phishing pages live there, not just pass through.
+ * scripts/check-list-overlap.py shows what the lists name under well-known
+ * sites.
+ */
+const SHARED_HOSTS = [
+  "rs6.net", // Constant Contact's email link redirector (r20.rs6.net, a.rs6.net)
+  "awstrack.me", // Amazon SES click tracking (*.r.us-east-1.awstrack.me)
+  "list-manage.com", // Mailchimp's link and unsubscribe redirector
+  "sendgrid.net", // SendGrid click tracking (u123.ct.sendgrid.net)
+  "hubspotlinks.com", // HubSpot email link redirector
+  "cmail19.com", // Campaign Monitor click tracking
+  "cmail20.com", // Campaign Monitor click tracking
+  "createsend1.com", // Campaign Monitor click tracking
+  "t.co", // X (Twitter) link shortener
+  "lnkd.in", // LinkedIn link shortener
+];
+
+/** Whether a host is (or is under) one of SHARED_HOSTS. */
+export function isSharedHost(host) {
+  return SHARED_HOSTS.some(shared => host == shared || host.endsWith(`.${shared}`));
+}
+
 const HOUR_MS = 60 * 60 * 1000;
 const RETRY_AFTER_MS = HOUR_MS;
 const FIRST_CHECK_DELAY_MS = 15 * 1000;
@@ -154,6 +183,24 @@ export function siteOf(host) {
  * cyrb53 (by bryc, public domain): a fast 53-bit string hash. Keep in step
  * with TwoTonedSafetyWorker.js, which hashes the lists.
  */
+/**
+ * Whether a downloaded list of `count` entries may replace one of
+ * `previous`: { accept, suspect }. A list suddenly under half or over three
+ * times the size may be broken, so it's only taken once about the same size
+ * has kept coming back for ODD_SIZE_TRUST_MS (suspect tracks that).
+ */
+export function sizeVerdict(previous, count, suspect, now = Date.now()) {
+  let odd = previous && (count < previous * MAX_SHRINK || count > previous * MAX_GROWTH);
+  if (!odd) {
+    return { accept: true, suspect: undefined };
+  }
+  let same = suspect && Math.abs(count - suspect.count) <= suspect.count * 0.1;
+  if (same && now - suspect.since >= ODD_SIZE_TRUST_MS) {
+    return { accept: true, suspect: undefined };
+  }
+  return { accept: false, suspect: same ? suspect : { count, since: now } };
+}
+
 export function hash53(str) {
   let h1 = 0xdeadbeef;
   let h2 = 0x41c6ce57;
@@ -373,18 +420,10 @@ export const TwoTonedSafety = {
       throw new Error(`only ${hashes.length} entries`);
     }
     let previous = this._sets.get(list.id)?.length;
-    let odd = previous && (hashes.length < previous * MAX_SHRINK || hashes.length > previous * MAX_GROWTH);
-    if (odd) {
-      // Taken only once the same size has come back for a while.
-      let suspect = meta.suspect;
-      let same = suspect && Math.abs(hashes.length - suspect.count) <= suspect.count * 0.1;
-      if (!same || Date.now() - suspect.since < ODD_SIZE_TRUST_MS) {
-        this._meta[list.id] = {
-          ...meta,
-          suspect: same ? suspect : { count: hashes.length, since: Date.now() },
-        };
-        throw new Error(`${hashes.length} entries, was ${previous}: keeping the old list for now`);
-      }
+    let verdict = sizeVerdict(previous, hashes.length, meta.suspect);
+    if (!verdict.accept) {
+      this._meta[list.id] = { ...meta, suspect: verdict.suspect };
+      throw new Error(`${hashes.length} entries, was ${previous}: keeping the old list for now`);
     }
     await IOUtils.makeDirectory(this.dir, { ignoreExisting: true });
     await IOUtils.write(PathUtils.join(this.dir, `${list.id}.bin`), new Uint8Array(hashes.buffer), {
@@ -432,7 +471,7 @@ export const TwoTonedSafety = {
    */
   lookup(host) {
     host = normalizeHost(host);
-    if (!host) {
+    if (!host || isSharedHost(host)) {
       return null;
     }
     let labels = host.split(".");

@@ -1,0 +1,12 @@
+{
+  "name": "twotoned-lint",
+  "private": true,
+  "description": "Checks TwoToned's privileged code for risky HTML and eval (see eslint.config.mjs).",
+  "scripts": {
+    "lint": "cd ../.. && tools/lint/node_modules/.bin/eslint --max-warnings 0 -c tools/lint/eslint.config.mjs components/twotoned"
+  },
+  "dependencies": {
+    "eslint": "9.39.5",
+    "eslint-plugin-no-unsanitized": "4.1.5"
+  }
+}

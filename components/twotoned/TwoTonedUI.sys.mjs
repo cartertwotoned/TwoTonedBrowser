@@ -44,11 +44,15 @@ export function sleptMessage(count) {
 export const NEWTAB_URL = "chrome://browser/content/twotoned/newtab.html";
 const STYLESHEET = "chrome://browser/content/twotoned/ui.css";
 
+const FIREFOX_BAR_PREF = "browser.toolbars.bookmarks.visibility";
+const BAR_MODES = ["newtab", "always", "never"];
+
 export const UI_PREFS = {
   version: "twotoned.ui.version",
   defaultAsked: "twotoned.defaultBrowser.asked",
   welcomed: "twotoned.welcome.shown",
   newTab: "twotoned.newtab.enabled",
+  bookmarksBar: "twotoned.bookmarksBar.show",
   extensionsButton: "extensions.unifiedExtensions.button.always_visible",
   mozillaBookmarks: "twotoned.bookmarks.mozillaRemoved",
 };
@@ -89,6 +93,9 @@ export const TwoTonedUI = {
     this._initialized = true;
     this._applyNewTab();
     Services.prefs.addObserver(UI_PREFS.newTab, () => this._applyNewTab());
+    this._applyBookmarksBar();
+    Services.prefs.addObserver(UI_PREFS.bookmarksBar, () => this._applyBookmarksBar());
+    Services.prefs.addObserver(FIREFOX_BAR_PREF, () => this._onFirefoxBarChange());
     Services.obs.addObserver(this, "browser-delayed-startup-finished");
     for (let win of Services.wm.getEnumerator("navigator:browser")) {
       if (win.gBrowserInit?.delayedStartupFinished) {
@@ -116,15 +123,97 @@ export const TwoTonedUI = {
     }
   },
 
+  get bookmarksBar() {
+    let mode = Services.prefs.getStringPref(UI_PREFS.bookmarksBar, "newtab");
+    return BAR_MODES.includes(mode) ? mode : "newtab";
+  },
+
+  /**
+   * Where the bookmarks toolbar shows (Settings › Tabs), made Firefox's
+   * default so it holds: on new tabs, on every page, or never. It stays
+   * hidden while it has no bookmarks either way (ui.css).
+   */
+  _applyBookmarksBar() {
+    this._applyingBar = true;
+    try {
+      let mode = this.bookmarksBar;
+      let defaults = Services.prefs.getDefaultBranch("");
+      if (defaults.getCharPref(FIREFOX_BAR_PREF, "") != mode) {
+        defaults.setCharPref(FIREFOX_BAR_PREF, mode);
+      }
+      if (Services.prefs.prefHasUserValue(FIREFOX_BAR_PREF)) {
+        Services.prefs.clearUserPref(FIREFOX_BAR_PREF);
+      }
+    } finally {
+      this._applyingBar = false;
+    }
+    for (let win of Services.wm.getEnumerator("navigator:browser")) {
+      if (win.gBrowserInit?.delayedStartupFinished) {
+        win.updateBookmarkToolbarVisibility?.();
+      }
+    }
+  },
+
+  /** Firefox's own toolbar menu changed it: that becomes the setting. */
+  _onFirefoxBarChange() {
+    if (this._applyingBar) {
+      return;
+    }
+    let value = Services.prefs.getCharPref(FIREFOX_BAR_PREF, "");
+    if (Services.prefs.prefHasUserValue(FIREFOX_BAR_PREF) && BAR_MODES.includes(value) && value != this.bookmarksBar) {
+      Services.prefs.setStringPref(UI_PREFS.bookmarksBar, value); // applies it
+    } else if (value != this.bookmarksBar || Services.prefs.prefHasUserValue(FIREFOX_BAR_PREF)) {
+      this._applyBookmarksBar();
+    }
+  },
+
   _setUpWindow(win) {
     win.windowUtils.loadSheetUsingURIString(STYLESHEET, win.windowUtils.AUTHOR_SHEET);
     this._migrate();
     this._removeMozillaBookmarks();
+    this._watchToolbarBookmarks(win);
     this._hideHelpItems(win);
     this._welcomeOnce(win);
     this._askDefaultBrowserOnce(win);
     TwoTonedShortcuts.setUpFirefoxKeys(win);
     this._registerShortcuts(win);
+  },
+
+  /**
+   * Marks the bookmarks toolbar in each window when its folder is empty, so
+   * ui.css can hide it. Counted from the bookmarks, kept up to date as they
+   * change.
+   */
+  _watchToolbarBookmarks(win) {
+    this._toolbarWindows ??= new Set();
+    this._toolbarWindows.add(win);
+    win.addEventListener("unload", () => this._toolbarWindows.delete(win), { once: true });
+    if (!this._toolbarListener) {
+      this._toolbarListener = events => {
+        let { toolbarGuid } = lazy.PlacesUtils.bookmarks;
+        if (events.some(e => e.parentGuid == toolbarGuid || e.oldParentGuid == toolbarGuid || e.type == "bookmark-removed")) {
+          this._markToolbars();
+        }
+      };
+      lazy.PlacesUtils.observers.addListener(
+        ["bookmark-added", "bookmark-removed", "bookmark-moved"],
+        this._toolbarListener
+      );
+    }
+    this._markToolbars();
+  },
+
+  async _markToolbars() {
+    let empty = false;
+    try {
+      let folder = await lazy.PlacesUtils.promiseBookmarksTree(lazy.PlacesUtils.bookmarks.toolbarGuid);
+      empty = !folder?.children?.length;
+    } catch (e) {
+      console.error("TwoToned: couldn't count bookmarks toolbar items", e);
+    }
+    for (let win of this._toolbarWindows ?? []) {
+      win.document.getElementById("PersonalToolbar")?.toggleAttribute("twotoned-no-bookmarks", empty);
+    }
   },
 
   /** A short note under the toolbar saying what a shortcut just did. */
