@@ -96,9 +96,11 @@ jobs:
       - name: Fetch Firefox source
         run: bash scripts/fetch-source.sh
       # MozillaBuild has no gpg, so Git's bash (which does) checks Mozilla's
-      # signature on the checksums fetch-source.sh used.
+      # signature on the checksums fetch-source.sh used. "bash" on a Windows
+      # runner is Git's bash (a path with a space can't be given here: the
+      # runner splits the shell line at spaces).
       - name: Check Mozilla's signature on the source
-        shell: C:\Program Files\Git\bin\bash.exe --noprofile --norc -eo pipefail {0}
+        shell: bash
         env:
           TT_REQUIRE_GPG: "1"
         run: |
