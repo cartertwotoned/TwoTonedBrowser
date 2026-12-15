@@ -13,6 +13,10 @@ New:
   every window, no OCSP lookups (CRLite checks certificates on your computer),
   bounce tracking protection with trusted sites exempt, and WebRTC never shares
   local network addresses, even with the VPN guard off.
+- uBlock Origin removes many more tracking codes from links, and two new
+  switches in Settings › Privacy, both on: Hide cookie banners, and Protect
+  devices on my home network. Lists you change in uBlock Origin yourself stay
+  the way you set them.
 
 Fixed:
 

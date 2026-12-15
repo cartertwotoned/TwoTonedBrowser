@@ -675,6 +675,26 @@
 
         <div class="row">
           <div class="label">
+            <label class="title" for="ubo-cookie-banners">Hide cookie banners</label>
+            <span class="subtle">uBlock Origin hides cookie notices on most sites. Hiding one doesn't accept or
+              reject anything; TwoToned deletes cookies when you close it anyway, except for trusted sites. Turn
+              this off if a site looks wrong or something embedded in it doesn't show.</span>
+          </div>
+          <input type="checkbox" class="switch" id="ubo-cookie-banners" />
+        </div>
+
+        <div class="row">
+          <div class="label">
+            <label class="title" for="ubo-home-network">Protect devices on my home network</label>
+            <span class="subtle">Stops websites from reaching your router, printer, smart-home devices and
+              anything else on your local network. Turn this off if a website you use to set up one of your
+              devices can't find it.</span>
+          </div>
+          <input type="checkbox" class="switch" id="ubo-home-network" />
+        </div>
+
+        <div class="row">
+          <div class="label">
             <span class="title">Fingerprinting protection</span>
             <span class="subtle">Makes your browser harder to recognize across sites. Balanced in normal windows,
               so sites keep working.</span>

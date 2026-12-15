@@ -81,6 +81,10 @@ pref("twotoned.startup.mode", "newtab");
 pref("twotoned.theme.darkBase", ""); // "" = TwoToned's own
 pref("twotoned.theme.lightBase", "");
 pref("twotoned.history.trustedOnly", false); // keep history only for trusted sites
+// Extra uBlock Origin lists (TwoTonedUBO): home network protection, cookie notice hiding.
+pref("twotoned.ubo.homeNetwork", true);
+pref("twotoned.ubo.cookieBanners", true);
+pref("twotoned.ubo.setup", 0);
 pref("twotoned.vpn.guard", "off"); // off by default: no VPN checks at all
 pref("twotoned.sites.relaxed", "");
 pref("twotoned.sites.fixed", "");

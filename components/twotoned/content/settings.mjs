@@ -1995,6 +1995,19 @@ function init() {
       }
     )
   );
+  for (let [id, pref] of [
+    ["ubo-cookie-banners", "twotoned.ubo.cookieBanners"],
+    ["ubo-home-network", "twotoned.ubo.homeNetwork"],
+  ]) {
+    // TwoTonedUBO changes uBlock Origin's lists when these change.
+    updaters.push(
+      bindSwitch(
+        id,
+        () => Services.prefs.getBoolPref(pref, true),
+        on => Services.prefs.setBoolPref(pref, on)
+      )
+    );
+  }
   updaters.push(
     bindSwitch(
       "private-max",

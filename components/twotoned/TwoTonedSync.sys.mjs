@@ -110,6 +110,7 @@ const SIDEBAR_PREFS = [
 
 // Prefs, or prefixes ending in ".", that never sync.
 const NOT_SYNCED = [
+  "twotoned.ubo.setup",
   "twotoned.sitecheck.key.",
   "twotoned.lock.",
   "twotoned.claude.",

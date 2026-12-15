@@ -38,6 +38,7 @@ EXTRA_JS_MODULES.twotoned += [
     "TwoTonedSync.sys.mjs",
     "TwoTonedTabSleep.sys.mjs",
     "TwoTonedToolbarSync.sys.mjs",
+    "TwoTonedUBO.sys.mjs",
     "TwoTonedUI.sys.mjs",
     "TwoTonedUpdater.sys.mjs",
     "TwoTonedVPN.sys.mjs",
@@ -50,6 +51,8 @@ EXTRA_JS_MODULES.twotoned.actors += [
     "actors/TwoTonedClipboardParent.sys.mjs",
     "actors/TwoTonedDarkChild.sys.mjs",
     "actors/TwoTonedDarkParent.sys.mjs",
+    "actors/TwoTonedUBOChild.sys.mjs",
+    "actors/TwoTonedUBOParent.sys.mjs",
 ]
 
 JAR_MANIFESTS += ["jar.mn"]

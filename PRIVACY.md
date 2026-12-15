@@ -46,6 +46,15 @@ These have no setting, because none of them changes how sites work:
   deleted.
 - **WebRTC** (used for video calls) never shares your computer's local network
   addresses with sites.
+- **More link cleaning.** uBlock Origin's URL Tracking Protection list removes
+  many more tracking codes from links than Firefox's own list does.
+
+uBlock Origin also gets two lists that are on unless you turn them off in
+TwoToned Settings › Privacy: one hides cookie banners, and one stops websites
+from reaching devices on your home network (your router, printer and so on).
+uBlock Origin downloads and updates these lists itself, the same way as its
+other lists. You can still turn any of its lists on or off in uBlock Origin's
+own settings, and TwoToned won't change them back.
 
 ## Features you turn on
 

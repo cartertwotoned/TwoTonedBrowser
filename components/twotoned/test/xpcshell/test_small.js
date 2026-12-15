@@ -72,3 +72,11 @@ add_task(async function always_on_privacy() {
   equal(d.getIntPref("security.pki.crlite_mode"), 2, "CRLite enforces");
   ok(d.getBoolPref("media.peerconnection.ice.no_host"), "WebRTC hides local addresses");
 });
+
+add_task(async function ubo_selection() {
+  const { changeSelection, UBO_LISTS } = ChromeUtils.importESModule("resource:///modules/twotoned/TwoTonedUBO.sys.mjs");
+  equal(JSON.stringify(changeSelection(["easylist", "block-lan"], ["adguard-spyware-url"], ["block-lan"])), JSON.stringify(["easylist", "adguard-spyware-url"]), "adds and removes");
+  equal(JSON.stringify(changeSelection(["easylist"], ["easylist"])), JSON.stringify(["easylist"]), "no duplicates");
+  equal(JSON.stringify(changeSelection(["user-filters", "easylist"], [], UBO_LISTS.cookieBanners)), JSON.stringify(["user-filters", "easylist"]), "other lists untouched");
+  ok(Services.prefs.getDefaultBranch("").getBoolPref("twotoned.ubo.homeNetwork") && Services.prefs.getDefaultBranch("").getBoolPref("twotoned.ubo.cookieBanners"), "both switches on by default");
+});
