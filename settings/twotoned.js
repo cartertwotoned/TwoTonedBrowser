@@ -26,6 +26,25 @@ pref("privacy.clearOnShutdown_v2.cookiesAndStorage", true);
 pref("dom.security.https_only_mode", true);
 pref("dom.security.https_only_mode_ever_enabled", true);
 
+// ---- Always-on privacy (no setting; none of these change how sites work) ----
+// Encrypted Client Hello: hides the site's name from the network, on sites that publish ECH keys.
+pref("network.dns.echconfig.enabled", true);
+pref("network.dns.http3_echconfig.enabled", true);
+// Bounce tracking protection: deletes data of sites that only bounce you
+// through redirects to track you. Trusted sites are exempt (TwoTonedSites).
+pref("privacy.bounceTrackingProtection.mode", 1);
+// Global Privacy Control: tells sites not to sell or share your data.
+pref("privacy.globalprivacycontrol.enabled", true);
+pref("privacy.globalprivacycontrol.pbmode.enabled", true);
+// No OCSP lookups, which tell the certificate's issuer which sites you visit.
+// CRLite (on, from arkenfox) checks revocation on this computer instead;
+// stapled OCSP answers sent by the site itself are still used.
+pref("security.OCSP.enabled", 0);
+pref("security.OCSP.require", false);
+pref("security.ssl.enable_ocsp_stapling", true);
+// WebRTC (video calls) never shares this computer's local network addresses.
+pref("media.peerconnection.ice.no_host", true);
+
 // ---- Encrypted DNS: Quad9 (free, no account, blocks known malware domains) ----
 pref("network.trr.mode", 3);                     // DNS over HTTPS only, no fallback
 pref("network.trr.uri", "https://dns.quad9.net/dns-query");

@@ -7,6 +7,13 @@ version number when releasing.
 
 ## Unreleased
 
+New:
+
+- Always on: Encrypted Client Hello set explicitly, Global Privacy Control in
+  every window, no OCSP lookups (CRLite checks certificates on your computer),
+  bounce tracking protection with trusted sites exempt, and WebRTC never shares
+  local network addresses, even with the VPN guard off.
+
 Fixed:
 
 - Settings you changed could go back to their defaults (like the TwoToned

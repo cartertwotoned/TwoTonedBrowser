@@ -76,9 +76,6 @@ export function isLocal(host) {
   );
 }
 
-// While the guard is on, WebRTC leaves out local addresses (set on the
-// default branch, so it's never saved and ends when the guard is off).
-const WEBRTC_NO_HOST = "media.peerconnection.ice.no_host";
 const DISCONNECTED_BAR = "twotoned-vpn-disconnected";
 
 export const TwoTonedVPN = {
@@ -112,7 +109,7 @@ export const TwoTonedVPN = {
         Services.obs.addObserver(this, topic);
       }
       this._timer = lazy.setInterval(() => this.check(), RECHECK_MS);
-      Services.prefs.getDefaultBranch("").setBoolPref(WEBRTC_NO_HOST, true);
+      // WebRTC leaving out local addresses is always on (settings/twotoned.js).
       this.check();
     } else if (!on && this._watching) {
       this._watching = false;
@@ -123,7 +120,6 @@ export const TwoTonedVPN = {
       this._timer = null;
       this._state = null;
       this._passes.clear();
-      Services.prefs.getDefaultBranch("").setBoolPref(WEBRTC_NO_HOST, false);
       this._clearBars();
     }
     Services.obs.notifyObservers(null, VPN_TOPIC);

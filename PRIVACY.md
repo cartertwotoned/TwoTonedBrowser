@@ -23,6 +23,30 @@ Even with no telemetry, some features have to contact other services:
 You can change the DNS provider and search engine in Settings, and turn off the
 daily update check in TwoToned Settings › Updates.
 
+## Always on
+
+These have no setting, because none of them changes how sites work:
+
+- **Encrypted Client Hello (ECH)** hides the name of the site you're connecting
+  to from your network and internet provider, on sites that publish ECH keys
+  (many behind Cloudflare do). It doesn't hide your IP address or the site's,
+  or when and how much you connect. Like encrypted DNS, Firefox turns it off
+  when your computer has parental controls that restrict websites (on a Mac,
+  Screen Time's web content limits).
+- **Global Privacy Control** tells every site, in every window, that you don't
+  want your data sold or shared. Some places, like California, make sites
+  honor it.
+- **No OCSP lookups.** Checking whether a site's certificate was revoked by
+  asking the company that issued it tells that company which sites you visit.
+  TwoToned checks with CRLite instead, a list of revoked certificates kept on
+  your computer and updated through Mozilla's settings service. Revocation
+  answers a site sends along itself (OCSP stapling) are still used.
+- **Bounce tracking protection** deletes the cookies and data of sites that
+  only bounce you through redirects to track you. Trusted sites are never
+  deleted.
+- **WebRTC** (used for video calls) never shares your computer's local network
+  addresses with sites.
+
 ## Features you turn on
 
 - **Firefox Sync** sends your encrypted bookmarks, tabs and settings to Mozilla

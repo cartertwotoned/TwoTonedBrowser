@@ -61,3 +61,14 @@ add_task(async function bot_block() {
   ok(!isBotBlock(403, "nginx"), "another server's 403");
   ok(!isBotBlock(403, ""), "no Server header");
 });
+
+add_task(async function always_on_privacy() {
+  let d = Services.prefs.getDefaultBranch("");
+  ok(d.getBoolPref("network.dns.echconfig.enabled") && d.getBoolPref("network.dns.http3_echconfig.enabled"), "ECH on");
+  equal(d.getIntPref("privacy.bounceTrackingProtection.mode"), 1, "bounce tracking protection deletes");
+  ok(d.getBoolPref("privacy.globalprivacycontrol.enabled") && d.getBoolPref("privacy.globalprivacycontrol.pbmode.enabled"), "GPC on in both");
+  equal(d.getIntPref("security.OCSP.enabled"), 0, "no OCSP lookups");
+  ok(d.getBoolPref("security.ssl.enable_ocsp_stapling"), "stapling kept");
+  equal(d.getIntPref("security.pki.crlite_mode"), 2, "CRLite enforces");
+  ok(d.getBoolPref("media.peerconnection.ice.no_host"), "WebRTC hides local addresses");
+});

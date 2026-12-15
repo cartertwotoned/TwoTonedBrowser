@@ -105,6 +105,7 @@ export const TwoTonedSites = {
     // Rebuild Firefox's exception prefs from TwoToned's lists, in case they
     // were edited by hand or by an older version.
     this._syncExceptions();
+    this._syncBounceExceptions();
     this._lastFixed = readList(FIXED_PREF);
 
     // Relaxed and fixed sites can change under us (Sync, or an import).
@@ -122,6 +123,9 @@ export const TwoTonedSites = {
       let perm = subject?.QueryInterface?.(Ci.nsIPermission);
       if (perm && ALL_TYPES.includes(perm.type)) {
         this._scheduleWriteSynced();
+      }
+      if (perm?.type == KEEP_DATA_PERM) {
+        this._syncBounceExceptions();
       }
     }
   },
@@ -441,6 +445,47 @@ export const TwoTonedSites = {
     setDefault(RFP_EXEMPT_PREF, exempt.join(",") || RFP_EXEMPT_NONE);
 
     setDefault(STRIP_ALLOW_PREF, fixed.join(","));
+  },
+
+  /** Trusted sites (normal windows), as base domains. */
+  listTrusted() {
+    let sites = new Set();
+    for (let perm of Services.perms.getAllByTypes([KEEP_DATA_PERM])) {
+      let principal = perm.principal;
+      if (perm.capability == Services.perms.ALLOW_ACTION && principal.isContentPrincipal && !principal.privateBrowsingId) {
+        sites.add(principal.baseDomain || principal.host);
+      }
+    }
+    return [...sites].sort();
+  },
+
+  /**
+   * Firefox's bounce tracking protection deletes the data of sites you only
+   * passed through in redirects. A trusted site's logins are kept on
+   * purpose, so trusted sites are exempt. Firefox keeps this list in memory,
+   * so it's set at every startup.
+   */
+  _syncBounceExceptions() {
+    let btp;
+    try {
+      btp = Cc["@mozilla.org/bounce-tracking-protection;1"].getService(Ci.nsIBounceTrackingProtection);
+    } catch {
+      return; // turned off
+    }
+    let trusted = this.listTrusted();
+    let before = this._bounceExempt ?? [];
+    let removed = before.filter(site => !trusted.includes(site));
+    try {
+      if (removed.length) {
+        btp.removeSiteHostExceptions(removed);
+      }
+      if (trusted.length) {
+        btp.addSiteHostExceptions(trusted);
+      }
+      this._bounceExempt = trusted;
+    } catch (e) {
+      console.error("TwoToned: couldn't update bounce tracking exceptions", e);
+    }
   },
 
   _notify() {
