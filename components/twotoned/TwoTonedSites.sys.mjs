@@ -49,6 +49,61 @@ ChromeUtils.defineESModuleGetters(lazy, {
 const RELAXED_PREF = "twotoned.sites.relaxed";
 const FIXED_PREF = "twotoned.sites.fixed";
 const FPP_OVERRIDES_PREF = "privacy.fingerprintingProtection.granularOverrides";
+const FPP_GLOBAL_PREF = "privacy.fingerprintingProtection.overrides";
+export const FINGERPRINTING_LEVEL_PREF = "twotoned.fingerprinting.level";
+
+/**
+ * Fingerprinting protection in normal windows ("Strong"): every protection
+ * Firefox has (RFPTargets.inc), except the ones that break everyday sites or
+ * that you chose yourself. Private windows use resist fingerprinting instead.
+ */
+export const STRONG_FINGERPRINTING = [
+  "+AllTargets",
+  // Your own choices: dark mode, accessibility settings, local time, language.
+  "-CSSPrefersColorScheme",
+  "-CSSPrefersReducedMotion",
+  "-CSSPrefersContrast",
+  "-CSSPrefersReducedTransparency",
+  "-CSSInvertedColors",
+  "-UseStandinsForNativeColors",
+  "-JSDateTimeUTC",
+  "-JSLocale",
+  "-JSLocalePrompt",
+  "-KeyboardEvents", // shortcuts on keyboards other than US English
+  // Canvas is randomized instead: blocking or asking breaks image editors and checks.
+  "-CanvasImageExtractionPrompt",
+  "-CanvasExtractionFromThirdPartiesIsBlocked",
+  "-CanvasExtractionBeforeUserInputIsBlocked",
+  // Video calls, streaming, read aloud, games, touch screens.
+  "-MediaDevices",
+  "-StreamVideoFacingMode",
+  "-MediaCapabilities",
+  "-SpeechSynthesis",
+  "-Gamepad",
+  "-TouchEvents",
+  // Per-site zoom, sharp images on high-resolution screens, window sizes, storage for offline use.
+  "-SiteSpecificZoom",
+  "-WindowDevicePixelRatio",
+  "-CSSResolution",
+  "-RoundWindowSize",
+  "-DiskStorageLimit",
+].join(",");
+
+/**
+ * Firefox's own default protections in release builds (RFPTargetsDefault.inc,
+ * leaving out the Nightly-only WebGL ones): what trusted sites get under Strong.
+ */
+const STANDARD_FOR_SITE = [
+  "-AllTargets",
+  "+CanvasRandomization",
+  "+EfficientCanvasRandomization",
+  "+FontVisibilityLangPack",
+  "+JSMathFdlibm",
+  "+ScreenAvailToResolution",
+  "+NavigatorHWConcurrencyTiered",
+  "+MaxTouchPointsCollapse",
+  "+IMEStyle",
+].join(",");
 const RFP_EXEMPT_PREF = "privacy.resistFingerprinting.exemptedDomains";
 const STRIP_ALLOW_PREF = "privacy.query_stripping.allow_list";
 const RFP_EXEMPT_NONE = "*.example.invalid";
@@ -110,6 +165,7 @@ export const TwoTonedSites = {
 
     // Relaxed and fixed sites can change under us (Sync, or an import).
     Services.prefs.addObserver(RELAXED_PREF, () => this._syncExceptions());
+    Services.prefs.addObserver(FINGERPRINTING_LEVEL_PREF, () => this._syncExceptions());
     Services.prefs.addObserver(FIXED_PREF, () => this._applyFixed());
 
     // This device's choices are what count at startup; Sync brings others later.
@@ -126,6 +182,9 @@ export const TwoTonedSites = {
       }
       if (perm?.type == KEEP_DATA_PERM) {
         this._syncBounceExceptions();
+        if (this.strongFingerprinting) {
+          this._syncExceptions();
+        }
       }
     }
   },
@@ -432,11 +491,22 @@ export const TwoTonedSites = {
     let fixed = readList(FIXED_PREF);
     let lighter = [...new Set([...readList(RELAXED_PREF), ...fixed])].sort();
 
-    // Normal windows use fingerprinting protection (FPP), with per-site overrides.
-    let overrides = lighter.flatMap(site => [
-      { firstPartyDomain: site, overrides: "-AllTargets" },
-      { firstPartyDomain: site, thirdPartyDomain: "*", overrides: "-AllTargets" },
-    ]);
+    // Normal windows use fingerprinting protection (FPP): Firefox's default
+    // protections, or Strong. Per-site overrides are relative to that.
+    let strong = this.strongFingerprinting;
+    setDefault(FPP_GLOBAL_PREF, strong ? STRONG_FINGERPRINTING : "");
+    let forSites = (sites, text) =>
+      sites.flatMap(site => [
+        { firstPartyDomain: site, overrides: text },
+        { firstPartyDomain: site, thirdPartyDomain: "*", overrides: text },
+      ]);
+    let overrides = forSites(lighter, "-AllTargets");
+    if (strong) {
+      // Trusted sites get Standard. Only under Strong: an entry replaces
+      // Firefox's own fixes for that site.
+      let trusted = this.listTrusted().filter(site => !lighter.includes(site));
+      overrides.push(...forSites(trusted, STANDARD_FOR_SITE));
+    }
     setDefault(FPP_OVERRIDES_PREF, overrides.length ? JSON.stringify(overrides) : "");
 
     // Private windows use the stronger resist-fingerprinting mode (RFP), whose
@@ -445,6 +515,10 @@ export const TwoTonedSites = {
     setDefault(RFP_EXEMPT_PREF, exempt.join(",") || RFP_EXEMPT_NONE);
 
     setDefault(STRIP_ALLOW_PREF, fixed.join(","));
+  },
+
+  get strongFingerprinting() {
+    return Services.prefs.getStringPref(FINGERPRINTING_LEVEL_PREF, "standard") == "strong";
   },
 
   /** Trusted sites (normal windows), as base domains. */

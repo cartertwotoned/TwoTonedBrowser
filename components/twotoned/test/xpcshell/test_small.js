@@ -107,3 +107,22 @@ add_task(async function password_choice() {
   equal(Services.prefs.getBoolPref("signon.rememberSignons"), true, "built-in: save offers back");
   Services.prefs.clearUserPref("twotoned.passwords.choice");
 });
+
+add_task(async function fingerprinting_level() {
+  const { TwoTonedSites, STRONG_FINGERPRINTING } = ChromeUtils.importESModule("resource:///modules/twotoned/TwoTonedSites.sys.mjs");
+  let global = () => Services.prefs.getStringPref("privacy.fingerprintingProtection.overrides", "");
+  let granular = () => Services.prefs.getStringPref("privacy.fingerprintingProtection.granularOverrides", "");
+  TwoTonedSites._syncExceptions();
+  equal(global(), "", "Standard: Firefox's own protections");
+  Services.prefs.setStringPref("twotoned.fingerprinting.level", "strong");
+  TwoTonedSites._syncExceptions();
+  equal(global(), STRONG_FINGERPRINTING, "Strong: every protection but the excluded ones");
+  ok(STRONG_FINGERPRINTING.startsWith("+AllTargets") && STRONG_FINGERPRINTING.includes("-CSSPrefersColorScheme") && STRONG_FINGERPRINTING.includes("-JSDateTimeUTC"), "dark mode and local time kept");
+  Services.prefs.setStringPref("twotoned.sites.relaxed", "relaxed.example");
+  TwoTonedSites._syncExceptions();
+  ok(granular().includes('"relaxed.example"') && granular().includes('"-AllTargets"'), "relaxed sites still get none");
+  Services.prefs.clearUserPref("twotoned.sites.relaxed");
+  Services.prefs.clearUserPref("twotoned.fingerprinting.level");
+  TwoTonedSites._syncExceptions();
+  equal(global(), "", "back to Standard");
+});

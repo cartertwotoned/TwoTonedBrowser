@@ -722,11 +722,16 @@
 
         <div class="row">
           <div class="label">
-            <span class="title">Fingerprinting protection</span>
-            <span class="subtle">Makes your browser harder to recognize across sites. Balanced in normal windows,
-              so sites keep working.</span>
+            <label class="title" for="fingerprinting-level">Fingerprinting protection</label>
+            <span class="subtle">Makes your browser harder to recognize across sites, in normal windows.
+              Standard keeps sites working. Strong also hides details like your screen, fonts, graphics card and
+              browser version, so a few sites may look or work a little differently; trusted sites stay on
+              Standard. Dark mode, local times, your language and video calls aren't affected.</span>
           </div>
-          <span class="badge">Always on</span>
+          <select class="select" id="fingerprinting-level">
+            <option value="standard">Standard</option>
+            <option value="strong">Strong</option>
+          </select>
         </div>
 
         <div class="row">
@@ -736,6 +741,17 @@
               time zone, fonts and screen size. Some sites may look different.</span>
           </div>
           <input type="checkbox" class="switch" id="private-max" />
+        </div>
+
+        <div class="row">
+          <div class="label">
+            <label class="title" for="letterboxing">Letterboxing in private windows</label>
+            <span class="subtle">Adds grey margins around pages so sites see one of a few common window sizes,
+              not your exact one.</span>
+            <span class="subtle off-hint" id="letterboxing-off" hidden>Turn on Strongest protection in private
+              windows above to change this.</span>
+          </div>
+          <input type="checkbox" class="switch" id="letterboxing" />
         </div>
       </section>
 

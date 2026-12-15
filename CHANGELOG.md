@@ -29,6 +29,12 @@ New:
   passwords are saved without one.
 - Seeing, copying or exporting saved passwords now asks for your computer's
   password first (Firefox turns this off for new profiles).
+- Fingerprinting protection has a Strong level for normal windows (TwoToned
+  Settings › Privacy). It also hides your screen size, graphics card, fonts
+  and browser version; dark mode, local times, your language and video calls
+  aren't affected, and trusted sites stay on Standard.
+- Letterboxing in private windows: an optional switch that adds grey margins
+  so sites see a common window size.
 
 Fixed:
 

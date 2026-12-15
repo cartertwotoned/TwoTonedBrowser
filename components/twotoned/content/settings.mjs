@@ -2141,6 +2141,21 @@ function init() {
   );
   updaters.push(
     bindSwitch(
+      "letterboxing",
+      () => Services.prefs.getBoolPref("privacy.resistFingerprinting.letterboxing", false),
+      on => Services.prefs.setBoolPref("privacy.resistFingerprinting.letterboxing", on)
+    ),
+    () => setDependent("letterboxing", Services.prefs.getBoolPref("privacy.resistFingerprinting.pbmode", true))
+  );
+  updaters.push(
+    bindChoice(
+      "fingerprinting-level",
+      () => Services.prefs.getStringPref("twotoned.fingerprinting.level", "standard"),
+      value => Services.prefs.setStringPref("twotoned.fingerprinting.level", value)
+    )
+  );
+  updaters.push(
+    bindSwitch(
       "clipboard-alerts",
       () => Services.prefs.getBoolPref("twotoned.clipboard.alerts", true),
       on => Services.prefs.setBoolPref("twotoned.clipboard.alerts", on)

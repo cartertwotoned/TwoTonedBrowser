@@ -84,6 +84,7 @@ export const FIREFOX_PREFS = [
   "privacy.query_stripping.enabled",
   "privacy.query_stripping.enabled.pbmode",
   "privacy.resistFingerprinting.pbmode",
+  "privacy.resistFingerprinting.letterboxing",
   "extensions.unifiedExtensions.button.always_visible",
   "browser.tabs.fadeOutExplicitlyUnloadedTabs",
   "media.videocontrols.picture-in-picture.video-toggle.enabled",
