@@ -111,7 +111,9 @@ pref("browser.ml.chat.enabled", false);
 pref("browser.tabs.groups.smart.enabled", false);
 pref("network.captive-portal-service.enabled", false);
 pref("network.connectivity-service.enabled", false);
-pref("browser.safebrowsing.malware.enabled", false);   // needs Google keys; TwoTonedSafety replaces it
+// Safe Browsing needs a Google key, and TwoToned ships without one. Adding
+// your own in Settings turns these on (TwoTonedSiteCheck._applySafeBrowsing).
+pref("browser.safebrowsing.malware.enabled", false);
 pref("browser.safebrowsing.phishing.enabled", false);
 pref("browser.safebrowsing.downloads.enabled", false);
 
@@ -121,7 +123,7 @@ pref("twotoned.safety.allowed", "");
 // Addresses that imitate well-known sites (TwoTonedLookalike.sys.mjs), worked out on the device
 pref("twotoned.safety.lookalike", true);
 // Domains registered in the last 30 days: asks the domain's registry over RDAP (TwoTonedDomainAge.sys.mjs)
-pref("twotoned.safety.newDomains", true);
+pref("twotoned.safety.newDomains", false); // opt-in: asks domain registries
 pref("twotoned.safety.dismissed", "");
 // Hold downloads from dangerous, lookalike and new sites until allowed (TwoTonedDownloads.sys.mjs)
 pref("twotoned.safety.downloads", true);

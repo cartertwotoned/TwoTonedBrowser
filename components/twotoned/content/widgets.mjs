@@ -81,7 +81,7 @@ export function serviceRow(service) {
   title.textContent = service.name;
   let about = document.createElement("span");
   about.className = "subtle";
-  about.textContent = `Finds ${service.finds}. ${service.terms}`;
+  about.textContent = `Finds ${service.finds}. ${service.terms}${service.also ? ` ${service.also}` : ""}`;
   label.append(title, about);
 
   let field = document.createElement("div");

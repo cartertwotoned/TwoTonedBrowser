@@ -112,6 +112,10 @@ else
   notes="$(bash "$TT_REPO/scripts/release-notes.sh" "$version")"
 fi
 
+# SHA-256 of each download in the notes, for people checking a file by hand
+# (README › Check your download).
+notes+=$'\n\n**SHA-256**\n\n```\n'"$(cd "$out" && shasum -a 256 -- *.dmg *.exe 2>/dev/null)"$'\n```'
+
 # 6. Publish after you confirm, then check what's online matches.
 echo
 echo "Ready to publish $tag (commit ${commit:0:7}) to the public repo, with:"

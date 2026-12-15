@@ -1,9 +1,15 @@
-# Checks once a day for a new Firefox release. When there is one, it opens a
-# pull request that moves TwoToned to it and bumps VERSION. Merging that pull
-# request starts release.yml, which builds and publishes the update.
+# Checks once a day for a new Firefox release. Firefox releases carry security
+# fixes, so when there is one and TwoToned's patches apply to it, this moves
+# main to it straight away (bumping VERSION), starts release.yml to build the
+# Windows installer, and opens an issue saying a release is ready to publish
+# (GitHub emails the maintainer). Publishing still happens on the
+# maintainer's Mac with scripts/release.sh.
 # When a TwoToned patch no longer applies to the new Firefox, it opens an
 # issue instead, saying which patch failed (once per Firefox version), and
 # tries again each day until the patches on main apply.
+#
+# Pushes made with the workflow's own token don't start other workflows, so
+# release.yml is started directly (workflow_dispatch is the exception).
 name: Firefox update
 
 on:
@@ -13,14 +19,14 @@ on:
 
 permissions:
   contents: write
-  pull-requests: write
   issues: write
+  actions: write
 
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Look for a new Firefox release
         id: check
         run: |
@@ -34,12 +40,7 @@ jobs:
           if [[ "$latest" == "$current" || "$newest" != "$latest" ]]; then
             echo "Up to date."; exit 0
           fi
-          branch="firefox-$latest"
-          if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
-            echo "A pull request for $latest already exists."; exit 0
-          fi
           echo "latest=$latest" >> "$GITHUB_OUTPUT"
-          echo "branch=$branch" >> "$GITHUB_OUTPUT"
       - name: Check the patches still apply
         id: patches
         if: steps.check.outputs.latest
@@ -56,6 +57,7 @@ jobs:
         env:
           TT_WORK: ${{ runner.temp }}/build
           TT_TARGET: macos-arm64
+          TT_REQUIRE_GPG: "1"
       - name: Report the patches that need updating
         if: steps.patches.outputs.failed == 'true'
         env:
@@ -70,7 +72,7 @@ jobs:
           {
             echo "Firefox $LATEST is out, but ${failed:-a TwoToned patch} no longer applies to it, so no update was made."
             echo
-            echo "Update the patch on main to fit Firefox $LATEST. This check runs every day and opens the update pull request once the patches apply."
+            echo "Update the patch on main to fit Firefox $LATEST. This check runs every day and moves main to Firefox $LATEST once the patches apply."
             echo
             echo "Last lines of the patch step ([full log]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)):"
             echo
@@ -79,24 +81,48 @@ jobs:
             echo '```'
           } > "$RUNNER_TEMP/issue.md"
           gh issue create --title "$title" --body-file "$RUNNER_TEMP/issue.md"
-      - name: Open a pull request
+      - name: Move main to the new Firefox and start the build
         if: steps.check.outputs.latest && steps.patches.outputs.failed != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           LATEST: ${{ steps.check.outputs.latest }}
-          BRANCH: ${{ steps.check.outputs.branch }}
         run: |
           IFS=. read -r major minor patch < VERSION
-          echo "$major.$minor.$((patch + 1))" > VERSION
+          version="$major.$minor.$((patch + 1))"
+          echo "$version" > VERSION
+          # Its release notes: any Unreleased changes, plus the Firefox update.
+          python3 - "$version" "$LATEST" <<'PY'
+          import re, sys
+          version, firefox = sys.argv[1:]
+          path = "CHANGELOG.md"
+          text = open(path).read()
+          line = f"- Firefox {firefox}, with its security fixes."
+          if re.search(r"^## Unreleased$", text, re.M):
+              text = re.sub(r"^## Unreleased\n\n", f"## {version}\n\n{line}\n", text, count=1, flags=re.M)
+          else:
+              text = re.sub(r"^## ", f"## {version}\n\n{line}\n\n## ", text, count=1, flags=re.M)
+          open(path, "w").write(text)
+          PY
           git config user.name "github-actions[bot]"
           git config user.email "41898499+github-actions[bot]@users.noreply.github.com"
-          git switch -c "$BRANCH"
-          git add firefox-version.txt VERSION
+          git add firefox-version.txt VERSION CHANGELOG.md
           git commit -m "Update to Firefox $LATEST"
-          git push origin "$BRANCH"
-          body="Firefox $LATEST is out. The TwoToned patches apply cleanly to it. Merging this builds and publishes TwoToned $(cat VERSION)."
+          git push origin HEAD:main
+          gh workflow run release.yml --ref main
           issue="$(gh issue list --state open --search "\"Firefox $LATEST: TwoToned patches need updating\" in:title" --json number -q '.[0].number')"
           if [[ -n "$issue" ]]; then
-            body="$body"$'\n\n'"Closes #$issue."
+            gh issue close "$issue" --comment "The patches apply now: main moved to Firefox $LATEST."
           fi
-          gh pr create --head "$BRANCH" --title "Update to Firefox $LATEST" --body "$body"
+          {
+            echo "Firefox $LATEST is out with security fixes, and TwoToned's patches apply to it, so main now uses it as TwoToned $version."
+            echo
+            echo "The Windows installer is building now (Actions › Release). To publish:"
+            echo
+            echo "1. On your Mac, pull main and build: \`bash scripts/prepare.sh && bash scripts/build.sh\`"
+            echo "2. Once the Windows build has passed, run \`bash scripts/release.sh --skip-build\`."
+            echo
+            echo "CHANGELOG.md has a $version section saying it moves to Firefox $LATEST. To add to it, change it in the same commit as a new VERSION, since release.sh needs a Windows build of the exact commit it publishes."
+            echo
+            echo "Close this issue once TwoToned $version is published."
+          } > "$RUNNER_TEMP/issue.md"
+          gh issue create --title "Firefox $LATEST: publish TwoToned $version" --body-file "$RUNNER_TEMP/issue.md"

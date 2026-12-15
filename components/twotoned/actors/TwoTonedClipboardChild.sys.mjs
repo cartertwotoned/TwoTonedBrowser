@@ -20,6 +20,11 @@ export class TwoTonedClipboardChild extends JSWindowActorChild {
     }
     let kind;
     let text = "";
+    // Copied from a password field: the alert never shows the text.
+    let field = this.document.activeElement;
+    let fromPassword =
+      field?.localName == "input" &&
+      (field.type == "password" || /\b(current|new)-password\b/.test(field.autocomplete ?? ""));
     if (event.type == "TwoTonedClipboardWrite") {
       kind = "script";
     } else if (event.defaultPrevented) {
@@ -32,6 +37,9 @@ export class TwoTonedClipboardChild extends JSWindowActorChild {
     } else {
       kind = "copy";
     }
-    this.sendAsyncMessage("TwoToned:Clipboard", { kind, text });
+    if (fromPassword) {
+      text = "";
+    }
+    this.sendAsyncMessage("TwoToned:Clipboard", { kind, text, fromPassword });
   }
 }

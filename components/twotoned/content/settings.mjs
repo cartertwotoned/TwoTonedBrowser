@@ -11,7 +11,7 @@ import {
 
 // A plain import would give this page its own copy of the updater. Use the
 // browser's shared one, so the page shows the same state as the infobar.
-const { TwoTonedUpdater, UPDATE_PREFS, UPDATE_TOPIC } = ChromeUtils.importESModule(
+const { BACKUP_DAYS, STALE_DAYS, TwoTonedUpdater, UPDATE_PREFS, UPDATE_TOPIC } = ChromeUtils.importESModule(
   "resource:///modules/twotoned/TwoTonedUpdater.sys.mjs"
 );
 const { TwoTonedFonts, FONT_PREFS, cleanFontName } = ChromeUtils.importESModule(
@@ -147,6 +147,23 @@ function initUpdates() {
         installing: "Installing. TwoToned will restart in a moment.",
         error: `The update check didn't work: ${state.error}`,
       }[state.status] ?? lastText;
+
+    // Behind Firefox's security fixes, or not able to check for a while.
+    let notice = $("#update-notice");
+    let behind = TwoTonedUpdater.firefoxBehind;
+    let stale = TwoTonedUpdater.staleDays;
+    let updateReady = ["available", "downloading", "installing"].includes(state.status);
+    if (behind && !updateReady) {
+      notice.textContent =
+        `Firefox ${behind.latest} is out with security fixes, and this TwoToned is built on Firefox ` +
+        `${Services.appinfo.version}. A TwoToned update with those fixes usually follows within a few days: ` +
+        "TwoToned will offer it here, or you can watch the releases page below.";
+    } else if (stale) {
+      notice.textContent =
+        `TwoToned hasn't been able to check for updates in ${stale} days (more than ${STALE_DAYS}). ` +
+        "Click Check now, or look at the releases page below for a newer version.";
+    }
+    notice.hidden = !((behind && !updateReady) || stale);
   };
 
   let renderRollback = async () => {
@@ -155,7 +172,8 @@ function initUpdates() {
     if (info) {
       rollbackStatus.textContent =
         `Go back to TwoToned ${info.version}, as it was on ${new Date(info.date).toLocaleDateString()}. ` +
-        "Anything you did since then (new history, bookmarks, settings) is lost.";
+        "New history, bookmarks and settings since then are lost. Saved passwords, cookies, " +
+        "open tabs and website data are kept as they are now.";
     }
   };
 
@@ -168,8 +186,9 @@ function initUpdates() {
       window.confirm(
         `Roll back to TwoToned ${info.version}?\n\n` +
           "TwoToned will restart. Your data goes back to how it was before the update, " +
-          "so anything since then (history, bookmarks, passwords, settings) is lost. " +
-          "The newer version is kept in the Backups folder."
+          "so history, bookmarks and settings since then are lost. Saved passwords, cookies, " +
+          "open tabs and website data are kept as they are now. " +
+          "The newer version is kept in the Backups folder for " + BACKUP_DAYS + " days."
       )
     ) {
       TwoTonedUpdater.rollbackAndRestart();
@@ -211,21 +230,29 @@ function initSafety() {
     newDomains.checked = TwoTonedSafety.newDomainsEnabled;
     downloads.checked = Services.prefs.getBoolPref(SAFETY_PREFS.downloads, true);
     update.disabled = !TwoTonedSafety.enabled || TwoTonedSafety.updating;
-    let [list] = TwoTonedSafety.listInfo();
-    $("#safety-list-name").textContent = list.name;
+    let lists = TwoTonedSafety.listInfo();
+    let loaded = lists.filter(list => list.loaded);
+    let total = loaded.reduce((sum, list) => sum + list.count, 0);
+    let checked = Math.max(0, ...lists.map(list => list.checked ?? 0));
     let parts = [];
     if (TwoTonedSafety.updating) {
       parts.push("Updating…");
-    } else if (list.loaded) {
-      parts.push(`${list.count.toLocaleString()} dangerous domains`);
+    } else if (loaded.length) {
+      parts.push(`${total.toLocaleString()} dangerous domains from ${lists.map(list => list.name).join(", ")}`);
     } else {
       parts.push("Not downloaded yet");
     }
-    if (list.updated) {
-      parts.push(`updated ${formatDate(list.updated / 1000)}`);
+    if (checked) {
+      parts.push(`up to date as of ${formatDate(checked / 1000)}`);
     }
-    if (list.failed && !TwoTonedSafety.updating && !(list.updated > list.failed)) {
-      parts.push("the last update didn't work, TwoToned will try again");
+    if (
+      !TwoTonedSafety.updating &&
+      lists.some(list => list.failed && !(list.updated > list.failed))
+    ) {
+      parts.push("the last update of a list didn't work, TwoToned will try again");
+    }
+    if (TwoTonedSiteCheck.safeBrowsing) {
+      parts.push("Google Safe Browsing is on with your key");
     }
     status.textContent = parts.join(" · ");
 
@@ -244,7 +271,11 @@ function initSafety() {
 
   let observer = { observe: render };
   Services.obs.addObserver(observer, SAFETY_TOPIC);
-  window.addEventListener("unload", () => Services.obs.removeObserver(observer, SAFETY_TOPIC));
+  Services.obs.addObserver(observer, SITECHECK_TOPIC); // Safe Browsing follows the Google key
+  window.addEventListener("unload", () => {
+    Services.obs.removeObserver(observer, SAFETY_TOPIC);
+    Services.obs.removeObserver(observer, SITECHECK_TOPIC);
+  });
   render();
 }
 

@@ -8,6 +8,11 @@ the version, download links and checksums in update.json.
         --asset macos-arm64=dist/TwoToned.dmg [--asset windows-x64=dist/TwoToned-setup.exe] \\
         [--base-url https://github.com/OWNER/REPO/releases/download/vX.Y.Z/]
 
+Each asset also gets a minisign signature, FILE.minisig, made with the same
+key, so people can check a download came from TwoToned before opening it
+(see "Check your download" in the README). The public key in minisign's
+format: --minisign-pubkey.
+
 KEYFILE holds the base64 Ed25519 private key (or set TWOTONED_UPDATE_KEY).
 It must never be committed. Needs the "cryptography" package.
 Also: --keygen KEYFILE makes a new key pair and prints the public key.
@@ -54,6 +59,35 @@ def keygen(path):
     print(f"Public key for TwoTonedUpdater.sys.mjs: {public_b64(key)}")
 
 
+def minisign_key_id(key):
+    """minisign's 8-byte key id: any fixed value works, so it's derived from the public key."""
+    raw = key.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+    return hashlib.sha256(raw).digest()[:8]
+
+
+def minisign_pubkey(key):
+    raw = key.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+    return base64.b64encode(b"Ed" + minisign_key_id(key) + raw).decode()
+
+
+def minisign(key, path, out_dir):
+    """Writes path's minisign signature (pre-hashed with BLAKE2b-512) to out_dir/NAME.minisig."""
+    h = hashlib.blake2b(digest_size=64)
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    signature = key.sign(h.digest())
+    trusted = f"timestamp:{int(datetime.datetime.now(datetime.timezone.utc).timestamp())}\tfile:{path.name}\thashed"
+    global_signature = key.sign(signature + trusted.encode())
+    text = (
+        f"untrusted comment: TwoToned Browser signature\n"
+        f"{base64.b64encode(b'ED' + minisign_key_id(key) + signature).decode()}\n"
+        f"trusted comment: {trusted}\n"
+        f"{base64.b64encode(global_signature).decode()}\n"
+    )
+    (out_dir / f"{path.name}.minisig").write_text(text)
+
+
 def sha256(path):
     h = hashlib.sha256()
     with open(path, "rb") as f:
@@ -65,6 +99,7 @@ def sha256(path):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--keygen", metavar="KEYFILE")
+    ap.add_argument("--minisign-pubkey", action="store_true", help="print the public key in minisign's format")
     ap.add_argument("--key")
     ap.add_argument("--out", default=".")
     ap.add_argument("--asset", action="append", default=[], metavar="PLATFORM=FILE")
@@ -77,6 +112,8 @@ def main():
         return keygen(args.keygen)
 
     key = load_key(args.key)
+    if args.minisign_pubkey:
+        return print(minisign_pubkey(key))
     base = args.base_url or f"{REPO_URL}/releases/download/v{args.version}/"
     if not base.endswith("/"):
         base += "/"
@@ -102,6 +139,8 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     (out / "update.json").write_bytes(data)
     (out / "update.json.sig").write_text(base64.b64encode(key.sign(data)).decode() + "\n")
+    for item in args.asset:
+        minisign(key, Path(item.partition("=")[2]), out)
     print(f"Signed TwoToned {args.version} with key {public_b64(key)}")
     print(f"Wrote {out / 'update.json'} and {out / 'update.json.sig'}")
 

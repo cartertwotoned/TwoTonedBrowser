@@ -84,6 +84,14 @@ h2 {
   color: inherit;
 }
 
+.update-notice {
+  font-size: 13px;
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+}
+
 section {
   background: var(--card);
   border: 1px solid var(--border);

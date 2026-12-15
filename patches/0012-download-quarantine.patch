@@ -6,9 +6,9 @@
  
 -downloads-blocked-malware = This file contains a virus or malware.
 -downloads-blocked-potentially-unwanted = This file may harm your computer.
-+# TwoToned: only TwoToned's download quarantine (TwoTonedDownloads.sys.mjs)
-+# gives the malware, potentially unwanted and uncommon verdicts, since Google
-+# Safe Browsing is off, so these say why TwoToned held the file.
++# TwoToned: TwoToned's quarantine (TwoTonedDownloads.sys.mjs) and, with the
++# user's Google key, Safe Browsing's local lists give these verdicts (remote
++# checks stay off), so they say why the file was held in words true of both.
 +downloads-blocked-malware = Held: from a dangerous site.
 +downloads-blocked-potentially-unwanted = Held: from a lookalike address.
  downloads-blocked-potentially-insecure = File not downloaded: Potential security risk.
@@ -23,7 +23,7 @@
  downloads-unblock-header-open = Are you sure you want to open this file?
 -downloads-unblock-type-malware = This file contains a virus or other malware that will harm your computer.
 -downloads-unblock-type-potentially-unwanted = This file is disguised as a helpful download, but it can make unexpected changes to your programs and settings.
-+downloads-unblock-type-malware = This file came from a site on a list of sites known for malware, phishing or scams. TwoToned held it back so it can’t be opened until you decide.
++downloads-unblock-type-malware = This file came from an address on a list of sites known for malware, phishing or scams (TwoToned’s lists, or Google Safe Browsing’s if you added a Google key). TwoToned held it back so it can’t be opened until you decide.
 +downloads-unblock-type-potentially-unwanted = This file came from an address made to look like a well-known site. Files like this can install malware or take over your accounts, so TwoToned held it back until you decide.
  downloads-unblock-type-content-analysis-warn = Your organization uses data-loss prevention software that has flagged this content as unsafe.
 -downloads-unblock-type-uncommon = This file is not commonly downloaded and may not be safe to open. It may contain a virus or make unexpected changes to your programs and settings.

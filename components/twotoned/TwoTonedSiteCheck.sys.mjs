@@ -16,9 +16,16 @@
  *
  * Results are kept under a hash of the address, like TwoTonedDomainAge;
  * private windows keep them in memory. Clearing history clears them.
+ *
+ * A Google key also turns on Firefox's built-in Safe Browsing
+ * (_applySafeBrowsing), which TwoToned otherwise leaves off because it ships
+ * with no Google key. That way is private: lists of hash prefixes are
+ * downloaded and pages and downloads are checked on this computer. Google
+ * only sees a short hash prefix, when a page or file might match. Firefox's
+ * remote download check, which sends file details, stays off (arkenfox).
  */
 
-import { hash53, siteOf } from "resource:///modules/twotoned/TwoTonedSafety.sys.mjs";
+import { SAFETY_PREFS, hash53, siteOf } from "resource:///modules/twotoned/TwoTonedSafety.sys.mjs";
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
@@ -40,6 +47,27 @@ const SAVE_DELAY_MS = 5000;
 
 export const SITECHECK_TOPIC = "twotoned-sitecheck-changed";
 const KEY_PREF = id => `twotoned.sitecheck.key.${id}`;
+
+// Firefox's Safe Browsing providers and their addresses, with KEY where the
+// key goes (Firefox's defaults use %GOOGLE_SAFEBROWSING_API_KEY%, a key built
+// into the app, which TwoToned doesn't have).
+const SAFE_BROWSING = {
+  google4: {
+    updateURL:
+      "https://safebrowsing.googleapis.com/v4/threatListUpdates:fetch?$ct=application/x-protobuf&key=KEY&$httpMethod=POST",
+    gethashURL:
+      "https://safebrowsing.googleapis.com/v4/fullHashes:find?$ct=application/x-protobuf&key=KEY&$httpMethod=POST",
+  },
+  google5: {
+    updateURL: "https://safebrowsing.googleapis.com/v5/hashLists:batchGet?key=KEY",
+    gethashURL: "https://safebrowsing.googleapis.com/v5/hashes:search?key=KEY",
+  },
+};
+const SAFE_BROWSING_SWITCHES = {
+  phishing: "browser.safebrowsing.phishing.enabled",
+  malware: "browser.safebrowsing.malware.enabled",
+  downloads: "browser.safebrowsing.downloads.enabled",
+};
 
 class CheckError extends Error {
   constructor(message, { badKey = false, quota = false } = {}) {
@@ -96,6 +124,10 @@ export const SERVICES = [
     keyPage: "https://console.cloud.google.com/apis/library/safebrowsing.googleapis.com",
     finds: "phishing, malware and unwanted software",
     terms: "Free for non-commercial use.",
+    also:
+      "A Google key also turns on Firefox's built-in Safe Browsing, which checks pages and downloads " +
+      "on your computer against lists it downloads. Google only sees a short hash prefix when " +
+      "something might match, never the address.",
     steps: [
       "Sign in to the Google Cloud console and create a project (any name).",
       "Open the Safe Browsing API page with the link below and click Enable.",
@@ -244,7 +276,51 @@ export const TwoTonedSiteCheck = {
         this._notify();
       });
     }
+    for (let pref of [KEY_PREF("google"), SAFETY_PREFS.enabled, SAFETY_PREFS.downloads]) {
+      Services.prefs.addObserver(pref, () => this._applySafeBrowsing());
+    }
+    this._applySafeBrowsing();
     this._loadCache();
+  },
+
+  /**
+   * Turns Firefox's Safe Browsing on with the user's Google key, or off
+   * without one. It follows "Warn about dangerous sites" and "Hold risky
+   * downloads" in Settings › Safety.
+   */
+  _applySafeBrowsing() {
+    let key = this.key("google");
+    let on = !!key && Services.prefs.getBoolPref(SAFETY_PREFS.enabled, true);
+    let prefs = Services.prefs;
+    for (let [provider, urls] of Object.entries(SAFE_BROWSING)) {
+      let base = `browser.safebrowsing.provider.${provider}.`;
+      for (let [name, url] of Object.entries(urls)) {
+        if (on) {
+          prefs.setStringPref(base + name, url.replace("KEY", encodeURIComponent(key)));
+        } else {
+          prefs.clearUserPref(base + name);
+        }
+      }
+      if (on) {
+        prefs.setBoolPref(base + "excludeFromGoogleSafeBrowsingKeyCheck", true);
+      } else {
+        prefs.clearUserPref(base + "excludeFromGoogleSafeBrowsingKeyCheck");
+      }
+    }
+    let downloads = on && prefs.getBoolPref(SAFETY_PREFS.downloads, true);
+    for (let [kind, pref] of Object.entries(SAFE_BROWSING_SWITCHES)) {
+      // Off is TwoToned's default (settings/twotoned.js), so clearing turns it off.
+      if (kind == "downloads" ? downloads : on) {
+        prefs.setBoolPref(pref, true);
+      } else {
+        prefs.clearUserPref(pref);
+      }
+    }
+  },
+
+  /** Whether Firefox's Safe Browsing is on (with the user's Google key). */
+  get safeBrowsing() {
+    return Services.prefs.getBoolPref(SAFE_BROWSING_SWITCHES.phishing, false);
   },
 
   observe(subject, topic) {

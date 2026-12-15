@@ -4,8 +4,9 @@
 
 /**
  * Dangerous site warnings. Sites are checked against public lists of
- * malware, phishing and scam domains that TwoToned downloads once a day and
- * keeps on your computer. Nothing about the sites you visit is sent anywhere:
+ * malware, phishing and scam domains that TwoToned downloads (the phishing
+ * lists every hour, since phishing sites often last only hours) and keeps on
+ * your computer. Nothing about the sites you visit is sent anywhere:
  * the check happens here, before the request leaves the browser.
  *
  * A page on a listed site is stopped and replaced by a warning
@@ -20,9 +21,11 @@
  * browser doesn't pause.
  *
  * Pages are also checked, in this order, for an address that imitates a
- * well-known site (TwoTonedLookalike.sys.mjs, worked out here) and for a
- * domain registered in the last 30 days (TwoTonedDomainAge.sys.mjs, which
- * asks the domain's registry). Those warn with a plain "Continue", and
+ * well-known site (TwoTonedLookalike.sys.mjs, worked out here) and, if the
+ * user turned it on, for a domain registered in the last 30 days
+ * (TwoTonedDomainAge.sys.mjs, which asks the domain's registry; never from
+ * private windows or burner tabs, which would tell the registry where they
+ * go). Those warn with a plain "Continue", and
  * continuing is remembered for 30 days. They only stop pages, not what a
  * page loads.
  *
@@ -37,6 +40,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
   setInterval: "resource://gre/modules/Timer.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
   clearTimeout: "resource://gre/modules/Timer.sys.mjs",
+  BURNER_MAX: "resource:///modules/twotoned/TwoTonedBurner.sys.mjs",
+  BURNER_MIN: "resource:///modules/twotoned/TwoTonedBurner.sys.mjs",
   TwoTonedDomainAge: "resource:///modules/twotoned/TwoTonedDomainAge.sys.mjs",
   TwoTonedLookalike: "resource:///modules/twotoned/TwoTonedLookalike.sys.mjs",
   TwoTonedSiteCheck: "resource:///modules/twotoned/TwoTonedSiteCheck.sys.mjs",
@@ -56,12 +61,17 @@ export const SAFETY_TOPIC = "twotoned-safety-changed";
 export const WARNING_URL = "about:twotoned-warning";
 
 /**
- * subdomains: an entry covers its subdomains too.
+ * subdomains: an entry covers its subdomains too. everyHours: how often to
+ * check for a new copy (a check that finds no change downloads nothing).
  *
  * HaGeZi's feed gathers many malware, phishing and scam sources and filters
- * out popular sites; it lists whole domains. Raw feeds such as
- * Phishing.Database were tried and left out: they list hosts like bit.ly,
- * gravatar.com and Netflix's video servers, which would break normal sites.
+ * out popular sites; it lists whole domains. The two phishing lists are
+ * rebuilt every few hours from phishing reports and name hosts, so a phishing
+ * page on a shared host is listed as someone.weebly.com, not weebly.com.
+ * Raw feeds such as Phishing.Database were tried and left out: they list
+ * hosts like bit.ly, gravatar.com and Netflix's video servers, which would
+ * break normal sites. Whatever a list says, well-known sites themselves are
+ * never blocked (lookup()).
  */
 export const LISTS = [
   {
@@ -70,16 +80,38 @@ export const LISTS = [
     homepage: "https://github.com/hagezi/dns-blocklists",
     url: "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/tif-onlydomains.txt",
     subdomains: true,
+    everyHours: 6,
+  },
+  {
+    id: "phishing-filter",
+    name: "Phishing Filter (OpenPhish, PhishTank, IPThreat)",
+    homepage: "https://gitlab.com/malware-filter/phishing-filter",
+    url: "https://malware-filter.gitlab.io/malware-filter/phishing-filter-domains.txt",
+    subdomains: true,
+    everyHours: 1,
+  },
+  {
+    id: "phishing-army",
+    name: "Phishing Army",
+    homepage: "https://phishing.army/",
+    url: "https://phishing.army/download/phishing_army_blocklist.txt",
+    subdomains: true,
+    everyHours: 1,
   },
 ];
 
 const HOUR_MS = 60 * 60 * 1000;
-const UPDATE_EVERY_MS = 24 * HOUR_MS;
-const RETRY_AFTER_MS = 2 * HOUR_MS;
+const RETRY_AFTER_MS = HOUR_MS;
 const FIRST_CHECK_DELAY_MS = 15 * 1000;
 const ALLOW_DAYS = 30;
 const MAX_DOWNLOAD_BYTES = 64 * 1024 * 1024;
 const MIN_ENTRIES = 1000; // fewer means a broken download; keep the old list
+// A new copy much smaller or bigger than the last is probably broken or
+// tampered with, so the old list is kept. If the new size holds for this
+// long, it's real and is taken.
+const MAX_SHRINK = 0.5;
+const MAX_GROWTH = 3;
+const ODD_SIZE_TRUST_MS = 12 * HOUR_MS;
 const NEW_DOMAIN_WAIT_MS = 2000; // how long a page waits for the registry
 
 function readJSONPref(name) {
@@ -184,8 +216,18 @@ export const TwoTonedSafety = {
     return Services.prefs.getBoolPref(SAFETY_PREFS.lookalike, true);
   },
 
+  /** Off unless turned on in Settings: it asks registries about sites. */
   get newDomainsEnabled() {
-    return Services.prefs.getBoolPref(SAFETY_PREFS.newDomains, true);
+    return Services.prefs.getBoolPref(SAFETY_PREFS.newDomains, false);
+  },
+
+  /**
+   * Whether registries may be asked about sites opened here: not from
+   * private windows or burner tabs.
+   */
+  mayLookUp(isPrivate, userContextId = 0) {
+    let id = Number(userContextId);
+    return !isPrivate && !(id >= lazy.BURNER_MIN && id < lazy.BURNER_MAX);
   },
 
   init() {
@@ -212,7 +254,9 @@ export const TwoTonedSafety = {
       .catch(console.error)
       .finally(() => {
         lazy.setTimeout(() => this.maybeUpdate(), FIRST_CHECK_DELAY_MS);
-        lazy.setInterval(() => this.maybeUpdate(), HOUR_MS);
+        // Often, so hourly lists are checked close to on time; lists that
+        // aren't due are skipped without any request.
+        lazy.setInterval(() => this.maybeUpdate(), 10 * 60 * 1000);
       });
   },
 
@@ -239,7 +283,7 @@ export const TwoTonedSafety = {
     this._notify();
   },
 
-  /** Updates lists that are a day old (or all of them with force). */
+  /** Updates lists that are due (or all of them with force). */
   maybeUpdate(force = false) {
     if (this._updating) {
       return this._updating;
@@ -253,7 +297,8 @@ export const TwoTonedSafety = {
       if (meta?.failed && now - meta.failed < RETRY_AFTER_MS) {
         return false;
       }
-      return !this._sets.has(list.id) || !(now - meta?.updated < UPDATE_EVERY_MS);
+      let checked = Math.max(meta?.updated ?? 0, meta?.checked ?? 0);
+      return !this._sets.has(list.id) || !(now - checked < list.everyHours * HOUR_MS);
     });
     if (!this.enabled || !due.length) {
       return Promise.resolve();
@@ -295,7 +340,21 @@ export const TwoTonedSafety = {
   },
 
   async _updateList(list) {
-    let response = await fetch(list.url, { cache: "no-store", credentials: "omit" });
+    let meta = this._meta[list.id] ?? {};
+    let headers = {};
+    // Lets the server answer "not changed" (304) without sending the list.
+    if (this._sets.has(list.id)) {
+      if (meta.etag) {
+        headers["If-None-Match"] = meta.etag;
+      } else if (meta.lastModified) {
+        headers["If-Modified-Since"] = meta.lastModified;
+      }
+    }
+    let response = await fetch(list.url, { cache: "no-store", credentials: "omit", headers });
+    if (response.status == 304) {
+      this._meta[list.id] = { ...meta, checked: Date.now(), failed: undefined };
+      return;
+    }
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}`);
     }
@@ -312,12 +371,31 @@ export const TwoTonedSafety = {
     if (hashes.length < MIN_ENTRIES) {
       throw new Error(`only ${hashes.length} entries`);
     }
+    let previous = this._sets.get(list.id)?.length;
+    let odd = previous && (hashes.length < previous * MAX_SHRINK || hashes.length > previous * MAX_GROWTH);
+    if (odd) {
+      // Taken only once the same size has come back for a while.
+      let suspect = meta.suspect;
+      let same = suspect && Math.abs(hashes.length - suspect.count) <= suspect.count * 0.1;
+      if (!same || Date.now() - suspect.since < ODD_SIZE_TRUST_MS) {
+        this._meta[list.id] = {
+          ...meta,
+          suspect: same ? suspect : { count: hashes.length, since: Date.now() },
+        };
+        throw new Error(`${hashes.length} entries, was ${previous}: keeping the old list for now`);
+      }
+    }
     await IOUtils.makeDirectory(this.dir, { ignoreExisting: true });
     await IOUtils.write(PathUtils.join(this.dir, `${list.id}.bin`), new Uint8Array(hashes.buffer), {
       tmpPath: PathUtils.join(this.dir, `${list.id}.bin.tmp`),
     });
     this._sets.set(list.id, hashes);
-    this._meta[list.id] = { updated: Date.now(), count: hashes.length };
+    this._meta[list.id] = {
+      updated: Date.now(),
+      count: hashes.length,
+      etag: response.headers.get("ETag") ?? undefined,
+      lastModified: response.headers.get("Last-Modified") ?? undefined,
+    };
   },
 
   /** For Settings: [{ id, name, homepage, count, updated, failed }]. */
@@ -329,11 +407,23 @@ export const TwoTonedSafety = {
       loaded: this._sets.has(list.id),
       count: this._sets.get(list.id)?.length ?? 0,
       updated: this._meta[list.id]?.updated ?? null,
+      checked: Math.max(this._meta[list.id]?.updated ?? 0, this._meta[list.id]?.checked ?? 0) || null,
       failed: this._meta[list.id]?.failed ?? null,
     }));
   },
 
   // ---- Checking ----
+
+  /**
+   * Whether a list entry names a well-known site itself (example.com or
+   * www.example.com), which no list may block: a broken or tampered list
+   * mustn't take out banks and big sites. Entries for their subdomains
+   * (someone.weebly.com) still count.
+   */
+  _protected(domain) {
+    let site = siteOf(domain);
+    return (domain == site || domain == `www.${site}`) && lazy.TwoTonedLookalike.isWellKnown(domain);
+  },
 
   /**
    * The list entry a host matches: { domain, list } or null. domain is what
@@ -354,7 +444,7 @@ export const TwoTonedSafety = {
       let last = list.subdomains ? labels.length - 2 : 0;
       for (let i = 0; i <= last; i++) {
         let candidate = i ? labels.slice(i).join(".") : host;
-        if (contains(set, hash53(candidate))) {
+        if (contains(set, hash53(candidate)) && !this._protected(candidate)) {
           return { domain: candidate, list };
         }
       }
@@ -418,9 +508,10 @@ export const TwoTonedSafety = {
   },
 
   /** Whether the page's domain should be looked up before it opens. */
-  needsAgeLookup(host, site, isPrivate) {
+  needsAgeLookup(host, site, isPrivate, userContextId = 0) {
     return (
       this.newDomainsEnabled &&
+      this.mayLookUp(isPrivate, userContextId) &&
       !this.isDismissed(site, isPrivate) &&
       !lazy.TwoTonedLookalike.isWellKnown(host) &&
       lazy.TwoTonedDomainAge.needsLookup(site, isPrivate)
@@ -516,7 +607,7 @@ export const TwoTonedSafety = {
       }
       return;
     }
-    if (!this.needsAgeLookup(host, site, isPrivate)) {
+    if (!this.needsAgeLookup(host, site, isPrivate, loadInfo.originAttributes.userContextId)) {
       return;
     }
 

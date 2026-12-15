@@ -14,6 +14,13 @@
  *    the profile and the current app, puts the new app in place and relaunches.
  *    Profile data is never moved, so history, settings and cookies carry over.
  * 4. Roll back: the helper restores the backed-up app and profile.
+ *
+ * Backups leave out the profile's secrets (listed above the helpers:
+ * cookies, saved passwords and the key that unlocks them, open tabs, website
+ * data), so no second copy of them sits on disk after an update, where
+ * clearing cookies on close wouldn't reach it. Rolling back keeps the current
+ * ones instead. The Backups folder is readable only by you, and the backup is
+ * deleted on its own BACKUP_DAYS after the update.
  */
 
 const lazy = {};
@@ -33,15 +40,28 @@ export const UPDATE_PREFS = {
   enabled: "twotoned.update.enabled",
   feed: "twotoned.update.feedURL",
   intervalHours: "twotoned.update.intervalHours",
-  lastCheck: "twotoned.update.lastCheck",
+  lastCheck: "twotoned.update.lastCheck", // last successful check (seconds)
+  lastPublished: "twotoned.update.lastPublished", // newest feed date seen
+  firefoxLatest: "twotoned.update.firefoxLatest", // "163.0.1|first seen (ms)"
+  firefoxNoticed: "twotoned.update.firefoxNoticed", // Firefox version last told about
   version: "twotoned.version",
 };
+
+// Mozilla's public list of current Firefox versions (no cookies, no ID).
+const FIREFOX_VERSIONS_URL = "https://product-details.mozilla.org/1.0/firefox_versions.json";
+const FIREFOX_VERSION_RE = /^\d+\.\d+(\.\d+)?$/;
+// How long after Firefox's release a missing TwoToned update gets a notice.
+const BEHIND_NOTICE_DAYS = 3;
+// How long update checks can fail before Settings says so.
+export const STALE_DAYS = 7;
 
 export const UPDATE_TOPIC = "twotoned-update-state";
 const VERSION_RE = /^\d+\.\d+\.\d+$/;
 const SHA256_RE = /^[0-9a-f]{64}$/;
 const FIRST_CHECK_DELAY_MS = 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
+export const BACKUP_DAYS = 14;
 
 function b64ToBytes(b64) {
   return Uint8Array.from(atob(b64.trim()), c => c.charCodeAt(0));
@@ -84,7 +104,10 @@ export const TwoTonedUpdater = {
       return;
     }
     this._initialized = true;
-    lazy.setTimeout(() => this._maybeScheduledCheck(), FIRST_CHECK_DELAY_MS);
+    lazy.setTimeout(() => {
+      this._maybeScheduledCheck();
+      this._deleteOldBackups().catch(console.error);
+    }, FIRST_CHECK_DELAY_MS);
     lazy.setInterval(() => this._maybeScheduledCheck(), HOUR_MS);
   },
 
@@ -150,6 +173,8 @@ export const TwoTonedUpdater = {
     let manifest = await this.check();
     if (manifest) {
       this._showInfobars(manifest);
+    } else {
+      this._maybeShowBehindNotice();
     }
   },
 
@@ -195,7 +220,25 @@ export const TwoTonedUpdater = {
       if (!VERSION_RE.test(manifest.version ?? "")) {
         throw new Error("The update has no valid version.");
       }
+      // A correctly signed but older update.json, served again, could keep
+      // TwoToned on an old version without anyone noticing: refuse one older
+      // than the newest seen.
+      let published = Date.parse(manifest.published ?? "");
+      if (!Number.isFinite(published)) {
+        throw new Error("The update has no valid date.");
+      }
+      let newestSeen = Date.parse(Services.prefs.getStringPref(UPDATE_PREFS.lastPublished, ""));
+      if (published < newestSeen) {
+        throw new Error(
+          "The update information is older than what TwoToned has already seen, so it was ignored. " +
+            "Check the releases page on GitHub for the latest version."
+        );
+      }
+      if (!(published <= newestSeen)) {
+        Services.prefs.setStringPref(UPDATE_PREFS.lastPublished, manifest.published);
+      }
       Services.prefs.setIntPref(UPDATE_PREFS.lastCheck, Math.floor(Date.now() / 1000));
+      await this._checkFirefox();
       if (Services.vc.compare(manifest.version, this.currentVersion) <= 0) {
         this._setState({ status: "uptodate", checkedAt: Date.now() });
         return null;
@@ -210,6 +253,92 @@ export const TwoTonedUpdater = {
       console.error("TwoToned update check failed", e);
       this._setState({ status: "error", error: String(e.message ?? e) });
       return null;
+    }
+  },
+
+  /**
+   * Asks Mozilla for the newest Firefox, so Settings can say when the Firefox
+   * TwoToned is built on has had security fixes TwoToned doesn't have yet.
+   * Only alongside a TwoToned update check. Failing is fine.
+   */
+  async _checkFirefox() {
+    try {
+      let response = await fetch(FIREFOX_VERSIONS_URL, { cache: "no-store", credentials: "omit" });
+      let latest = (await response.json())?.LATEST_FIREFOX_VERSION;
+      if (!FIREFOX_VERSION_RE.test(latest ?? "")) {
+        return;
+      }
+      let [known] = Services.prefs.getStringPref(UPDATE_PREFS.firefoxLatest, "").split("|");
+      if (known != latest) {
+        Services.prefs.setStringPref(UPDATE_PREFS.firefoxLatest, `${latest}|${Date.now()}`);
+      }
+    } catch (e) {
+      console.warn("TwoToned: couldn't check the newest Firefox version:", e.message);
+    }
+  },
+
+  /**
+   * { latest, since } when a newer Firefox than the one TwoToned is built on
+   * is out (since: when TwoToned first saw it), else null.
+   */
+  get firefoxBehind() {
+    let [latest, since] = Services.prefs.getStringPref(UPDATE_PREFS.firefoxLatest, "").split("|");
+    if (!FIREFOX_VERSION_RE.test(latest ?? "") || Services.vc.compare(latest, Services.appinfo.version) <= 0) {
+      return null;
+    }
+    return { latest, since: Number(since) || Date.now() };
+  },
+
+  /** Days since the last successful update check, if over STALE_DAYS and checks are on. */
+  get staleDays() {
+    if (!Services.prefs.getBoolPref(UPDATE_PREFS.enabled, true)) {
+      return null;
+    }
+    let last = Services.prefs.getIntPref(UPDATE_PREFS.lastCheck, 0);
+    let days = last ? Math.floor((Date.now() / 1000 - last) / 86400) : 0;
+    return days > STALE_DAYS ? days : null;
+  },
+
+  /**
+   * Once per Firefox version, a few days after it came out with no TwoToned
+   * update for it, says so in a bar, pointing to Settings and the releases.
+   */
+  _maybeShowBehindNotice() {
+    let behind = this.firefoxBehind;
+    if (
+      !behind ||
+      Date.now() - behind.since < BEHIND_NOTICE_DAYS * DAY_MS ||
+      Services.prefs.getStringPref(UPDATE_PREFS.firefoxNoticed, "") == behind.latest
+    ) {
+      return;
+    }
+    Services.prefs.setStringPref(UPDATE_PREFS.firefoxNoticed, behind.latest);
+    for (let win of Services.wm.getEnumerator("navigator:browser")) {
+      let box = win.gNotificationBox;
+      if (!box || box.getNotificationWithValue("twotoned-firefox-behind")) {
+        continue;
+      }
+      box.appendNotification(
+        "twotoned-firefox-behind",
+        {
+          label:
+            `Firefox ${behind.latest} fixed security issues, and TwoToned doesn't have those fixes yet. ` +
+            "TwoToned will offer the update as soon as it's out.",
+          priority: box.PRIORITY_INFO_MEDIUM,
+        },
+        [
+          {
+            label: "Check for updates",
+            callback: () => {
+              win.switchToTabHavingURI("about:twotoned#updates", true, {
+                triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
+              });
+              this.check();
+              return true;
+            },
+          },
+        ]
+      );
     }
   },
 
@@ -237,7 +366,10 @@ export const TwoTonedUpdater = {
     try {
       let file = await this._download(manifest);
       this._setState({ status: "installing", manifest });
-      await IOUtils.makeDirectory(this.backupsDir, { ignoreExisting: true });
+      await IOUtils.makeDirectory(this.backupsDir, { ignoreExisting: true, permissions: 0o700 });
+      if (lazy.AppConstants.platform != "win") {
+        await IOUtils.setPermissions(this.backupsDir, 0o700);
+      }
       await IOUtils.writeJSON(PathUtils.join(this.backupsDir, "incoming-info.json"), {
         version: this.currentVersion,
         firefox: Services.appinfo.version,
@@ -248,6 +380,29 @@ export const TwoTonedUpdater = {
     } catch (e) {
       console.error("TwoToned update failed", e);
       this._setState({ status: "error", error: String(e.message ?? e) });
+    }
+  },
+
+  /**
+   * Deletes the backup BACKUP_DAYS after the update that made it, once this
+   * newer version has started (it's running this), and what a rollback set
+   * aside after the same time.
+   */
+  async _deleteOldBackups() {
+    let now = Date.now();
+    let info = await this.getRollbackInfo();
+    let made = Date.parse(info?.date ?? "");
+    if (
+      info &&
+      Services.vc.compare(this.currentVersion, info.version ?? "0.0.0") > 0 &&
+      now - made > BACKUP_DAYS * DAY_MS
+    ) {
+      await IOUtils.remove(this.previousBackupDir, { recursive: true, ignoreAbsent: true });
+    }
+    let setAside = PathUtils.join(this.backupsDir, "before-rollback");
+    let stat = await IOUtils.stat(setAside).catch(() => null);
+    if (stat && now - stat.lastModified > BACKUP_DAYS * DAY_MS) {
+      await IOUtils.remove(setAside, { recursive: true, ignoreAbsent: true });
     }
   },
 
@@ -344,14 +499,33 @@ export const TwoTonedUpdater = {
 // The helper scripts run after the browser quits. The variables above each
 // script (ACTION, PID, APP, PROFILE, BACKUPS, INSTALLER, LOG) are filled in by
 // _runHelper. Backups/previous holds one backup: the app and profile as they
-// were before the last update.
+// were before the last update, without the profile's secrets:
+//   cookies.sqlite*, logins.json, logins-backup.json, key4.db (cookies, saved
+//   passwords and the key that unlocks them), sessionstore* (open tabs, which
+//   can hold form data), and storage/default/http* (websites' own data).
+// A rollback moves the current ones into the restored profile, so they're
+// kept and the set-aside newer profile doesn't hold a copy either.
 
 const MAC_HELPER = String.raw`
 trap '' HUP
+umask 077
 exec >>"$LOG" 2>&1
 echo "== TwoToned $ACTION $(date)"
 PREV="$BACKUPS/previous"
 INCOMING="$BACKUPS/incoming"
+mkdir -p "$BACKUPS" && chmod 700 "$BACKUPS"
+
+# Moves the secrets (see above) from profile $1 into profile $2.
+move_secrets() {
+  for name in cookies.sqlite cookies.sqlite-wal cookies.sqlite-shm logins.json logins-backup.json key4.db \
+              sessionstore.jsonlz4 sessionstore-backups; do
+    if [ -e "$1/$name" ]; then rm -rf "$2/$name"; mv "$1/$name" "$2/$name"; fi
+  done
+  mkdir -p "$2/storage/default"
+  for dir in "$1"/storage/default/http*; do
+    if [ -e "$dir" ]; then rm -rf "$2/storage/default/$(basename "$dir")"; mv "$dir" "$2/storage/default/"; fi
+  done
+}
 
 i=0
 while kill -0 "$PID" 2>/dev/null; do
@@ -375,7 +549,10 @@ if [ "$ACTION" = update ]; then
   rm -rf "$INCOMING" "$STAGE"
   mkdir -p "$INCOMING"
   if [ ! -d "$NEW" ] ||
-     ! rsync -a --exclude cache2 --exclude startupCache --exclude thumbnails "$PROFILE/" "$INCOMING/profile/" ||
+     ! rsync -a --exclude cache2 --exclude startupCache --exclude thumbnails \
+         --exclude '/cookies.sqlite*' --exclude /logins.json --exclude /logins-backup.json \
+         --exclude /key4.db --exclude '/sessionstore*' --exclude '/storage/default/http*' \
+         "$PROFILE/" "$INCOMING/profile/" ||
      ! ditto "$APP" "$INCOMING/TwoToned.app" ||
      ! ditto "$NEW" "$STAGE"; then
     echo "Backup or copy failed; nothing changed."
@@ -404,8 +581,9 @@ if [ "$ACTION" = rollback ]; then
   rm -rf "$SAVED"; mkdir -p "$SAVED"
   mv "$APP" "$SAVED/TwoToned.app" && mv "$PROFILE" "$SAVED/profile"
   if ditto "$PREV/TwoToned.app" "$APP" && ditto "$PREV/profile" "$PROFILE"; then
+    move_secrets "$SAVED/profile" "$PROFILE"
     rm -rf "$PREV"
-    echo "Rolled back. The newer app and profile are in $SAVED."
+    echo "Rolled back. The newer app and profile (without its secrets) are in $SAVED."
   else
     echo "Rollback failed; putting things back."
     rm -rf "$APP" "$PROFILE"
@@ -415,7 +593,6 @@ if [ "$ACTION" = rollback ]; then
 fi
 `;
 
-// Untested until Windows builds exist (they wait for v1).
 const WINDOWS_HELPER = String.raw`
 $ErrorActionPreference = 'Stop'
 Start-Transcript -Path $TT_LOG -Append | Out-Null
@@ -430,11 +607,37 @@ function Copy-Tree($from, $to) {
   robocopy $from $to /E /NFL /NDL /NJH /NJS /XD cache2 startupCache thumbnails | Out-Null
   if ($LASTEXITCODE -ge 8) { throw "Copy failed: $from" }
 }
+# A profile without its secrets (see above).
+function Copy-Profile($from, $to) {
+  robocopy $from $to /E /NFL /NDL /NJH /NJS /XD cache2 startupCache thumbnails sessionstore-backups 'http+++*' 'https+++*' /XF 'cookies.sqlite*' logins.json logins-backup.json key4.db 'sessionstore*' | Out-Null
+  if ($LASTEXITCODE -ge 8) { throw "Copy failed: $from" }
+}
+# Moves the secrets from profile $from into profile $to.
+function Move-Secrets($from, $to) {
+  foreach ($name in @('cookies.sqlite', 'cookies.sqlite-wal', 'cookies.sqlite-shm', 'logins.json', 'logins-backup.json', 'key4.db', 'sessionstore.jsonlz4', 'sessionstore-backups')) {
+    $src = Join-Path $from $name
+    if (Test-Path -LiteralPath $src) {
+      $dst = Join-Path $to $name
+      if (Test-Path -LiteralPath $dst) { Remove-Item -LiteralPath $dst -Recurse -Force }
+      Move-Item -LiteralPath $src $dst
+    }
+  }
+  $sites = Join-Path $from 'storage\default'
+  if (Test-Path -LiteralPath $sites) {
+    $target = Join-Path $to 'storage\default'
+    New-Item -ItemType Directory -Force -Path $target | Out-Null
+    Get-ChildItem -LiteralPath $sites -Directory | Where-Object { $_.Name -like 'http*' } | ForEach-Object {
+      $dst = Join-Path $target $_.Name
+      if (Test-Path -LiteralPath $dst) { Remove-Item -LiteralPath $dst -Recurse -Force }
+      Move-Item -LiteralPath $_.FullName $dst
+    }
+  }
+}
 
 if ($TT_ACTION -eq 'update') {
   try {
     if (Test-Path $INCOMING) { Remove-Item $INCOMING -Recurse -Force }
-    Copy-Tree $TT_PROFILE (Join-Path $INCOMING 'profile')
+    Copy-Profile $TT_PROFILE (Join-Path $INCOMING 'profile')
     Copy-Tree $TT_APP (Join-Path $INCOMING 'app')
   } catch { Write-Output "Backup failed; nothing changed. $_"; Relaunch; exit 1 }
   $p = Start-Process -FilePath $TT_INSTALLER -ArgumentList '/S', "/InstallDirectoryPath=$TT_APP" -Wait -PassThru
@@ -462,10 +665,11 @@ if ($TT_ACTION -eq 'rollback') {
   Copy-Tree $TT_PROFILE (Join-Path $SAVED 'profile')
   Remove-Item $TT_PROFILE -Recurse -Force
   Copy-Tree (Join-Path $PREV 'profile') $TT_PROFILE
+  Move-Secrets (Join-Path $SAVED 'profile') $TT_PROFILE
   Get-ChildItem $TT_APP | Remove-Item -Recurse -Force
   Copy-Tree (Join-Path $PREV 'app') $TT_APP
   Remove-Item $PREV -Recurse -Force
-  Write-Output "Rolled back. The newer app and profile are in $SAVED."
+  Write-Output "Rolled back. The newer app and profile (without its secrets) are in $SAVED."
   Relaunch
 }
 `;

@@ -20,7 +20,8 @@
  * 0012-download-quarantine.patch calls check() from DownloadIntegration's
  * reputation check). A held file stays as an unusable .part file until you
  * decide. Everything is checked on your computer, apart from the registry
- * lookup for new sites that TwoTonedDomainAge already does for pages.
+ * lookup for new sites that TwoTonedDomainAge already does for pages (if
+ * turned on, and never from private windows or burner tabs).
  */
 
 const lazy = {};
@@ -125,8 +126,11 @@ export const TwoTonedDownloads = {
   },
 
   /** Looks up when the sites' domains were registered, if not known yet. */
-  async _lookUpAges(urls, isPrivate) {
-    if (!lazy.TwoTonedSafety.newDomainsEnabled) {
+  async _lookUpAges(urls, isPrivate, userContextId) {
+    if (
+      !lazy.TwoTonedSafety.newDomainsEnabled ||
+      !lazy.TwoTonedSafety.mayLookUp(isPrivate, userContextId)
+    ) {
       return;
     }
     let sites = new Set();
@@ -168,7 +172,7 @@ export const TwoTonedDownloads = {
     let level = Services.prefs.getStringPref("twotoned.safety.downloadLevel", "standard");
     let risky = level == "strict" || (level != "dangerous" && runsCode(filename));
     if (risky) {
-      await this._lookUpAges(urls, isPrivate);
+      await this._lookUpAges(urls, isPrivate, download.source?.userContextId ?? 0);
     }
     let worst = null;
     for (let url of urls) {
@@ -188,8 +192,8 @@ export const TwoTonedDownloads = {
    * Called by DownloadIntegration.shouldBlockForReputationCheck: a result
    * in its format ({ shouldBlock, verdict }) to hold the file, or null to
    * leave it to Firefox. The verdict picks the wording in the downloads
-   * panel (changed in downloads.ftl by the same patch, since only TwoToned
-   * gives these verdicts: Google Safe Browsing is off).
+   * panel (changed in downloads.ftl by the same patch, in words that also
+   * fit Safe Browsing's verdicts when the user added a Google key).
    */
   async check(download) {
     let reason = await this.reason(download);

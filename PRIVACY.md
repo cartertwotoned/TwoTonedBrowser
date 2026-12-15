@@ -13,11 +13,12 @@ Even with no telemetry, some features have to contact other services:
 | addons.mozilla.org | Installing and updating uBlock Origin and other extensions | Your IP address and extension versions |
 | Mozilla's settings service | Security lists such as revoked certificates and blocked add-ons | Your IP address and browser version |
 | DuckDuckGo (or the search engine you choose) | Searches you type | Your search terms and IP address |
-| GitHub | Downloading the dangerous sites list ([HaGeZi](https://github.com/hagezi/dns-blocklists)) once a day | Your IP address. Not the sites you visit |
-| Domain registries (found through [IANA's list](https://data.iana.org/rdap/dns.json)) | Asking when a site's domain was registered, for new site warnings. At most once a month per site, never for well-known sites. Can be turned off in TwoToned Settings › Safety | The domain name and your IP address. Not the page, and no cookies |
+| GitHub, GitLab and phishing.army | Downloading the dangerous sites lists ([HaGeZi](https://github.com/hagezi/dns-blocklists), [Phishing Filter](https://gitlab.com/malware-filter/phishing-filter), [Phishing Army](https://phishing.army/)). TwoToned asks every hour or few whether they changed, and downloads them only when they did | Your IP address. Not the sites you visit |
+| Domain registries (found through [IANA's list](https://data.iana.org/rdap/dns.json)), only if you turn on new site warnings | Asking when a site's domain was registered, for new site warnings. Off unless you turn it on in TwoToned Settings › Safety. At most once a month per site, never for well-known sites, and never from private windows or burner tabs | The domain name and your IP address. Not the page, and no cookies |
 | European Central Bank | Today's exchange rates for currency conversions in the search box (Cmd+K). Fetched at most once a day, and only after you type a conversion like "20 usd to eur". Can be turned off in TwoToned Settings › Search box | Your IP address. Not what you typed |
 | Mozilla accounts and Sync, only if you sign in | Keeping the bookmarks, history, passwords, tabs and settings you choose (including TwoToned's settings) the same on your devices | Your account email and IP address. What's synced is encrypted on your device, so Mozilla can't read it |
 | GitHub | Checking once a day for a new TwoToned version, and downloading it when you choose to update | Your IP address and the standard browser identifier (User-Agent). No cookies and no ID |
+| Mozilla's list of Firefox versions (product-details.mozilla.org) | Along with each update check: finding out whether a newer Firefox, with security fixes TwoToned doesn't have yet, is out | Your IP address. No cookies and no ID |
 
 You can change the DNS provider and search engine in Settings, and turn off the
 daily update check in TwoToned Settings › Updates.
@@ -32,6 +33,12 @@ daily update check in TwoToned Settings › Updates.
   a key for: Google Safe Browsing, VirusTotal or URLhaus. A site that passes
   isn't sent again for 30 days. TwoToned ships with no keys, so this is off
   until you add one.
+- **Google Safe Browsing**, with a Google key you add for site checks, also
+  turns on Firefox's built-in Safe Browsing. It downloads lists of hash
+  prefixes from Google and checks pages and downloads against them on your
+  computer. When one might match, it asks Google about that short hash prefix,
+  never the address. Firefox's remote check that sends details of downloaded
+  files stays off.
 - **Claude support** sends what you choose to share with Claude, only while you
   have it turned on.
 

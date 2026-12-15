@@ -4,7 +4,9 @@
 
 /**
  * Clipboard alerts: tells you when a site writes to your clipboard or changes
- * what you copied, and shows what's on it now. Optionally clears the clipboard
+ * what you copied, and shows the start of what's on it now (the rest masked,
+ * since it may be a password, with Show for the whole text; nothing at all
+ * when it came from a password field). Optionally clears the clipboard
  * a while after you copy from a website (off by default; trusted sites are
  * skipped unless you turn it on for them).
  */
@@ -40,9 +42,21 @@ export function readClipboardText() {
   }
 }
 
+const MASK_SHOWN = 4; // characters shown before the mask
+
 function preview(text) {
   let oneLine = text.replace(/\r?\n/g, " ⏎ ").replace(/\s+/g, " ").trim();
   return oneLine.length > PREVIEW_LENGTH ? oneLine.slice(0, PREVIEW_LENGTH) + "…" : oneLine;
+}
+
+/** The first few characters, the rest as dots, and the length. */
+function masked(text) {
+  let oneLine = text.replace(/\s+/g, " ").trim();
+  let chars = [...oneLine];
+  // At most a quarter of it, so little of a short password shows.
+  let shown = chars.slice(0, Math.min(MASK_SHOWN, Math.floor(chars.length / 4))).join("");
+  let count = chars.length == 1 ? "1 character" : `${chars.length} characters`;
+  return `“${shown}${"•".repeat(Math.min(8, chars.length - [...shown].length))}” (${count})`;
 }
 
 /** Clears the clipboard some time after a copy, if it still holds that copy. */
@@ -88,33 +102,50 @@ export class TwoTonedClipboardParent extends JSWindowActorParent {
     if (!site || !browser || TwoTonedSites.isClipboardQuiet(site)) {
       return;
     }
+    let hidden = !!data.fromPassword;
     if (data.kind == "changed") {
-      this._alert(browser, site, data.kind, data.text);
+      this._alert(browser, site, data.kind, data.text, { hidden });
     } else {
       // The write finishes asynchronously; read what landed.
-      lazy.setTimeout(() => this._alert(browser, site, data.kind, readClipboardText()), 300);
+      lazy.setTimeout(() => this._alert(browser, site, data.kind, readClipboardText(), { hidden }), 300);
     }
   }
 
-  async _alert(browser, site, kind, text) {
+  async _alert(browser, site, kind, text, { hidden = false, reveal = false } = {}) {
     let box = browser.getTabBrowser?.()?.getNotificationBox(browser);
     if (!box) {
       return;
     }
     box.getNotificationWithValue(NOTIFICATION_ID)?.close();
-    let shown = text ? `: “${preview(text)}”` : ".";
+    let shown;
+    if (hidden) {
+      shown = " (from a password field, so it isn't shown).";
+    } else if (!text) {
+      shown = ".";
+    } else {
+      shown = reveal ? `: “${preview(text)}”` : `: ${masked(text)}`;
+    }
     let label =
       kind == "changed"
         ? `${site} changed what you copied. Your clipboard now has${shown}`
         : `${site} copied to your clipboard${shown}`;
-    let buttons = [
+    let buttons = [];
+    if (text && !hidden && !reveal) {
+      buttons.push({
+        label: "Show",
+        callback: () => {
+          lazy.setTimeout(() => this._alert(browser, site, kind, text, { reveal: true }), 0);
+        },
+      });
+    }
+    buttons.push(
       {
         label: "Clear clipboard",
         callback: () => {
           Services.clipboard.emptyClipboard(Services.clipboard.kGlobalClipboard);
         },
-      },
-    ];
+      }
+    );
     if (!lazy.PrivateBrowsingUtils.isBrowserPrivate(browser)) {
       buttons.push({
         label: "Stop alerts for this site",

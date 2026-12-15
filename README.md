@@ -40,25 +40,34 @@ turned off or changed in Settings.
 - A TwoToned menu for each site: trust it, relax fingerprinting protection, or fix a broken page
 - Trusted sites keep their cookies and permissions, with per-site choices
 - Clipboard alerts when a site copies to your clipboard or changes what you copied,
-  with optional clearing (off by default)
+  showing only the start of it (never text from a password field), with optional
+  clearing (off by default)
 - Remembered camera, microphone and location permissions expire after 7 days
 - Burner tabs (Cmd+Option+B on Mac, Ctrl+Alt+B elsewhere): their own throwaway cookie
   jar, no history, deleted when closed. Links opened from a burner are burners too
   (right-click the + button for a new tab or a new burner tab)
 - Dangerous site warnings: pages on sites known for malware, phishing or scams are
   stopped before anything is sent to them. The check uses
-  [HaGeZi's threat list](https://github.com/hagezi/dns-blocklists), downloaded daily
-  and checked on your computer, so the sites you visit aren't sent anywhere
+  [HaGeZi's threat list](https://github.com/hagezi/dns-blocklists) and two phishing
+  lists, [Phishing Filter](https://gitlab.com/malware-filter/phishing-filter) and
+  [Phishing Army](https://phishing.army/), checked for updates every hour or few and
+  checked on your computer, so the sites you visit aren't sent anywhere. Well-known
+  sites are never blocked by a list, and a list download that's suddenly much smaller
+  or bigger is held back in case it's broken
 - Lookalike address warnings: addresses made to look like well-known sites (paypa1.com,
   gooogle.com, paypal-login.com, or a Cyrillic а in place of a Latin a), worked out on
   your computer against the 10,000 most linked-to sites from the
   [Majestic Million](https://majestic.com/reports/majestic-million) (CC BY 3.0)
-- New site warnings: a warning before opening a site registered in the last 30 days.
-  TwoToned asks the domain's registry (RDAP) at most once a month per site; well-known
-  sites are never looked up. Can be turned off in Settings
+- New site warnings (off unless you turn them on): a warning before opening a site
+  registered in the last 30 days. TwoToned asks the domain's registry (RDAP) at most
+  once a month per site; well-known sites are never looked up, and private windows and
+  burner tabs never ask
 - Site checks with your own keys (optional): add a free key for Google Safe Browsing,
   VirusTotal or URLhaus in Settings, with instructions there, and sites that aren't
-  well known are checked before they open. TwoToned ships with no keys
+  well known are checked before they open. A Google key also turns on Firefox's
+  built-in Safe Browsing for pages and downloads, which checks on your computer and
+  only sends Google a short hash prefix when something might match. TwoToned ships
+  with no keys
 - Download quarantine: files from dangerous sites, and apps, installers, archives and
   scripts from lookalike or brand new sites, are held until you choose Allow or Delete
 - Site notes (Cmd+Option+N on Mac, Ctrl+Alt+N elsewhere): one note per site, shared by
@@ -108,7 +117,35 @@ turned off or changed in Settings.
 - Accounts: be logged in to one site as different people. Switch the current tab from
   the TwoToned menu; new tabs for the site use the account you used last
 - Updates inside the browser: each one is signed, keeps your data, backs up the
-  app and your profile first, and can be rolled back
+  app and your profile first (without cookies, saved passwords or open tabs, and only
+  for two weeks), and can be rolled back. An old update file served again is refused,
+  and Settings says when a Firefox security release is out that TwoToned hasn't caught
+  up with yet
+
+## Installing
+
+TwoToned isn't code-signed: signing would put a person's legal name on every
+download. So the first time you open it, your computer asks whether to trust it:
+
+- **Mac:** open the app once, then allow it in System Settings › Privacy & Security.
+- **Windows:** choose More info › Run anyway.
+
+### Check your download
+
+Every download on the releases page has a `.minisig` signature made with
+TwoToned's signing key, the same key that signs in-browser updates. Checking it
+proves the file came from TwoToned and wasn't changed. Install
+[minisign](https://jedisct1.github.io/minisign/) (`brew install minisign` on a Mac,
+`winget install jedisct1.minisign` on Windows), download the file and its
+`.minisig` into the same folder, then run:
+
+```bash
+minisign -Vm TwoToned-1.2.1-macos-arm64.dmg -P RWT+grxYYkaqZtGowFF0TL2D5PgPcSI2sW3fxdqzUWVPxidOScGnjgfm
+```
+
+with your file's name. It should say `Signature and comment signature verified`.
+Without minisign, compare the file's SHA-256 with the one in the release notes:
+`shasum -a 256 FILE` on a Mac, or `Get-FileHash FILE` in PowerShell on Windows.
 
 ## Building
 
@@ -138,8 +175,7 @@ another folder. Python 3.10 or newer is required.
 The installer is `twotoned-<version>.en-US.win64.installer.exe` in the `dist` folder of
 the work folder.
 
-The installers are not code-signed. On a Mac, open the app once, then allow it
-in System Settings › Privacy & Security. On Windows, choose More info › Run anyway.
+See [Installing](#installing) for opening an unsigned build.
 
 ## Layout
 

@@ -365,6 +365,13 @@ function sameKey(a, b) {
 }
 
 /** One Claude app's connection: newline-separated JSON-RPC over the socket. */
+// A connection must send the key this soon, and only this many can wait to
+// do so at once, so programs on this computer can't pile up connections.
+const KEY_WAIT_MS = 5000;
+const MAX_WAITING = 4;
+// Before the key, a line longer than this isn't a key.
+const MAX_KEY_LINE = 4096;
+
 class Connection {
   constructor(owner, transport) {
     this.owner = owner;
@@ -377,6 +384,11 @@ class Connection {
     this.authorized = false;
     this.closed = false;
     this.client = "";
+    this.keyTimer = setTimeout(() => {
+      if (!this.authorized) {
+        this.close();
+      }
+    }, KEY_WAIT_MS);
     this._read();
   }
 
@@ -396,7 +408,7 @@ class Connection {
             return;
           }
           this.buffer += this.decoder.decode(new Uint8Array(data), { stream: true });
-          if (this.buffer.length > 1_000_000) {
+          if (this.buffer.length > (this.authorized ? 1_000_000 : MAX_KEY_LINE)) {
             this.close();
             return;
           }
@@ -425,6 +437,7 @@ class Connection {
       // The first line is the key.
       if (sameKey(line, this.owner.key)) {
         this.authorized = true;
+        clearTimeout(this.keyTimer);
         this.owner._changed();
       } else {
         this.close();
@@ -490,6 +503,7 @@ class Connection {
       return;
     }
     this.closed = true;
+    clearTimeout(this.keyTimer);
     try {
       this.input.close();
       this.output.close();
@@ -731,6 +745,11 @@ export const TwoTonedClaude = {
       Services.io.addBlockedLocalPort(server.port);
       server.asyncListen({
         onSocketAccepted: (_server, transport) => {
+          let waiting = [...this._connections].filter(c => !c.authorized).length;
+          if (waiting >= MAX_WAITING) {
+            transport.close(Cr.NS_OK);
+            return;
+          }
           this._connections.add(new Connection(this, transport));
         },
         onStopListening() {},

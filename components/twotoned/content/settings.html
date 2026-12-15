@@ -696,7 +696,8 @@
           <div class="label">
             <label class="title" for="clipboard-alerts">Clipboard alerts</label>
             <span class="subtle">Tells you when any site, trusted or not, copies something to your clipboard or
-              changes what you copied, and shows what's on it now.</span>
+              changes what you copied, and shows the start of what's on it now (Show for the rest). Text copied
+              from a password field is never shown.</span>
           </div>
           <input type="checkbox" class="switch" id="clipboard-alerts" />
         </div>
@@ -738,8 +739,9 @@
           <div class="label">
             <label class="title" for="safety-enabled">Warn about dangerous sites</label>
             <span class="subtle">Stops pages on sites known for malware, phishing or scams, and blocks anything
-              else loaded from them. Checked on your computer against a list TwoToned downloads once a day; the
-              sites you visit aren't sent anywhere.</span>
+              else loaded from them. Checked on your computer against lists TwoToned downloads (the phishing
+              lists every hour); the sites you visit aren't sent anywhere. Without a Google key (below), this
+              catches less new phishing than Firefox's Google Safe Browsing does.</span>
           </div>
           <input type="checkbox" class="switch" id="safety-enabled" />
         </div>
@@ -756,10 +758,11 @@
         <div class="row">
           <div class="label">
             <label class="title" for="safety-new-domains">Warn about brand new sites</label>
-            <span class="subtle">Warns before opening a site whose domain was registered recently, as
-              scam sites usually are. To find out, TwoToned asks the domain's registry when it was registered: the
-              registry sees the domain (not the page, and no cookies), at most once a month per site. Well-known
-              sites are never looked up, and the answers stay on your computer.</span>
+            <span class="subtle">Off unless you turn it on. Warns before opening a site whose domain was
+              registered recently, as scam sites usually are. To find out, TwoToned asks the domain's registry
+              when it was registered: the registry sees the domain and your IP address (not the page, and no
+              cookies), at most once a month per site. Well-known sites are never looked up, private windows and
+              burner tabs never ask, and the answers stay on your computer.</span>
           </div>
           <input type="checkbox" class="switch" id="safety-new-domains" />
         </div>
@@ -790,7 +793,7 @@
 
         <div class="row">
           <div class="label">
-            <span class="title" id="safety-list-name">Dangerous sites list</span>
+            <span class="title">Dangerous sites lists</span>
             <span class="subtle" id="safety-list-status" role="status"></span>
           </div>
           <button type="button" class="button" id="safety-update">Update now</button>
@@ -837,6 +840,7 @@
             <button type="button" class="button primary" id="install-update" hidden>Update and restart</button>
           </div>
         </div>
+        <p class="update-notice" id="update-notice" role="status" hidden></p>
         <p class="subtle update-fallback">If an update ever fails, download the latest installer from
           <a href="https://github.com/cartertwotoned/TwoTonedBrowser/releases" id="releases-link">TwoToned's releases on GitHub</a>
           and run it. It keeps your data.</p>
@@ -860,8 +864,9 @@
         <div class="row">
           <div class="label">
             <span class="title">Roll back</span>
-            <span class="subtle" id="rollback-status">Before each update, TwoToned backs up the app and your data.
-              Rolling back restores both.</span>
+            <span class="subtle" id="rollback-status">Before each update, TwoToned backs up the app and your data,
+              leaving out cookies, saved passwords, open tabs and website data, and deletes the backup after
+              two weeks. Rolling back restores both and keeps those as they are.</span>
           </div>
           <button type="button" class="button" id="rollback" disabled>Roll back</button>
         </div>

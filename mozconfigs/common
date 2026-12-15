@@ -12,7 +12,7 @@ ac_add_options --with-app-basename=TwoToned
 ac_add_options --with-branding=browser/branding/twotoned
 ac_add_options --with-distribution-id=com.twotoned
 
-# Lets built-in TwoToned features ship as unsigned system add-ons later.
-ac_add_options --with-unsigned-addon-scopes=app,system
+# No --with-unsigned-addon-scopes: nothing ships as an unsigned add-on, and
+# allowing it would let any program running as you drop one into the app.
 
 mk_add_options MOZ_OBJDIR="${TT_OBJDIR}"

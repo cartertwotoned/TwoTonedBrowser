@@ -77,6 +77,10 @@ const INTERNAL_PREFS = [
   "twotoned.version",
   "twotoned.update.lastCheck",
   "twotoned.update.feedURL",
+  // Never imported: an old or future date here would make updates fail.
+  "twotoned.update.lastPublished",
+  "twotoned.update.firefoxLatest",
+  "twotoned.update.firefoxNoticed",
   "twotoned.burner.pending",
   "twotoned.defaultBrowser.asked",
   "twotoned.welcome.shown",
@@ -648,7 +652,7 @@ export const DATA_ITEMS = [
     id: "safetyLists",
     kind: "cache",
     title: "Dangerous sites lists",
-    description: "Downloaded once a day. Deleting downloads them again now.",
+    description: "Checked for updates every hour or few. Deleting downloads them again now.",
     clearLabel: "Download again",
     async info() {
       let files = await IOUtils.getChildren(TwoTonedSafety.dir).catch(() => []);
@@ -707,7 +711,9 @@ export const DATA_ITEMS = [
     id: "updateBackup",
     kind: "cache",
     title: "Backup from the last update",
-    description: "The app and your data from before the last update, for Roll back. Deleting it means you can't roll back.",
+    description:
+      "The app and your data from before the last update, for Roll back, without cookies, saved passwords, " +
+      "open tabs or website data. Deleted on its own two weeks after the update. Deleting it means you can't roll back.",
     confirm: "Delete the backup? You won't be able to roll back the last update.",
     async info() {
       return filesInfo([TwoTonedUpdater.backupsDir]);

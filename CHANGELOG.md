@@ -5,6 +5,33 @@ section for the version being released as its release notes, so add one before
 releasing. Changes not released yet go under Unreleased; rename it to the
 version number when releasing.
 
+## Unreleased
+
+Security and privacy fixes from a review of the code:
+
+- Dangerous site warnings use two more lists, made from phishing reports and
+  checked for updates every hour, so short-lived phishing sites are caught
+  sooner. A list can never block a well-known site, and a list download that's
+  suddenly much smaller or bigger is held back in case it's broken.
+- A Google key in Settings › Safety now also turns on Firefox's built-in Safe
+  Browsing for pages and downloads. It checks on your computer and only sends
+  Google a short hash prefix when something might match.
+- New site warnings are now off unless you turn them on, since they ask domain
+  registries about the sites you open. They never ask from private windows or
+  burner tabs.
+- Update backups no longer keep a copy of your cookies, saved passwords, open
+  tabs or website data, are readable only by you, and are deleted two weeks
+  after the update. Rolling back keeps your current passwords and cookies.
+- An old update file served again is refused, and Settings › Updates says when a
+  Firefox security release is out that TwoToned hasn't caught up with yet (with a
+  one-time notice after three days).
+- Clipboard alerts show only the start of what was copied, with Show for the
+  rest, and never text from a password field.
+- Downloads on the releases page come with minisign signatures, and the README
+  explains how to check them.
+- Unsigned add-ons can no longer be placed inside the app.
+- The Firefox source is checked against Mozilla's signature when building.
+
 ## 1.2.1
 
 - Windows: updating from Settings closed TwoToned and never reopened it or

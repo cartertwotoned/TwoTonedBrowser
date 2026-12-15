@@ -118,7 +118,7 @@ async function runChecks(uri, isPrivate) {
   await Promise.all([
     TwoTonedSiteCheck.check(uri.spec, isPrivate, progress),
     // The new-domain lookup, which would otherwise have held the page.
-    TwoTonedSafety.needsAgeLookup(host, site, isPrivate)
+    TwoTonedSafety.needsAgeLookup(host, site, isPrivate, window.browsingContext.originAttributes.userContextId)
       ? TwoTonedDomainAge.lookUp(site, isPrivate)
       : null,
   ]);

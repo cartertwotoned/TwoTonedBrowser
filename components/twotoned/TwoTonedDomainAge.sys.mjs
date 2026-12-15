@@ -219,7 +219,9 @@ export const TwoTonedDomainAge = {
 
   /** Whether lookUp() would ask the registry now. */
   needsLookup(reg, isPrivate = false) {
-    if (!this._ready() || !this.canCheck(reg) || this.cached(reg, isPrivate)) {
+    // Private windows never ask (TwoTonedSafety.mayLookUp); burner tabs are
+    // checked by the callers, which know the tab.
+    if (isPrivate || !this._ready() || !this.canCheck(reg) || this.cached(reg, isPrivate)) {
       return false;
     }
     return !(Date.now() - (this._failed.get(reg) ?? 0) < RETRY_MS);

@@ -14,6 +14,7 @@ if [[ ! -f "$tarball" ]]; then
   mv "$tarball.part" "$tarball"
 fi
 curl -sSfL -o SHA256SUMS "$base/SHA256SUMS"
+bash "$TT_REPO/scripts/verify-source-signature.sh"
 expected="$(grep " source/$tarball\$" SHA256SUMS | awk '{print $1}')"
 actual="$(sha256 "$tarball")"
 if [[ -z "$expected" || "$expected" != "$actual" ]]; then
