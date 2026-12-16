@@ -1,0 +1,142 @@
+--- a/dom/canvas/CanvasRenderingContextHelper.cpp
++++ b/dom/canvas/CanvasRenderingContextHelper.cpp
+@@ -12,6 +12,7 @@
+ #include "mozilla/GfxMessageUtils.h"
+ #include "mozilla/UniquePtr.h"
+ #include "mozilla/dom/CanvasRenderingContext2D.h"
++#include "mozilla/dom/ContentChild.h"
+ #include "mozilla/dom/OffscreenCanvasRenderingContext2D.h"
+ #include "mozilla/glean/DomCanvasMetrics.h"
+ #include "mozilla/webgpu/CanvasContext.h"
+@@ -201,6 +202,13 @@
+   if (mCurrentContext) {
+     // We already have a context of some type. Ensure the type matches.
+     return aContextType == mCurrentContextType;
++  }
++
++  // TwoToned: no WebGL in Maximum safety's private and burner processes.
++  if ((aContextType == CanvasContextType::WebGL1 ||
++       aContextType == CanvasContextType::WebGL2) &&
++      ContentChild::TwoTonedBlocksWebGL()) {
++    return false;
+   }
+ 
+   // This canvas doesn't have a context yet.
+--- a/dom/ipc/ContentChild.cpp
++++ b/dom/ipc/ContentChild.cpp
+@@ -596,6 +596,8 @@
+ class ContentChild::ShutdownCanary final {};
+ 
+ ContentChild* ContentChild::sSingleton;
++Atomic<bool, Relaxed> ContentChild::sTwoTonedNoWebGL(false);
++Atomic<bool, Relaxed> ContentChild::sTwoTonedNoFonts(false);
+ StaticAutoPtr<ContentChild::ShutdownCanary> ContentChild::sShutdownCanary;
+ 
+ static StaticMutex sLoadedOriginsMutex;
+@@ -2733,6 +2735,15 @@
+   // Must do before SetProcessName
+   mRemoteType = aRemoteType;
+ 
++  // TwoToned: a JIT-off process for Maximum safety in private windows and
++  // burner tabs. Its type never changes, so this is decided once.
++  if (aRemoteType.IsJitDisabled() &&
++      Preferences::GetBool("twotoned.maxSafety.isolated", false)) {
++    sTwoTonedNoWebGL = true;
++    sTwoTonedNoFonts =
++        Preferences::GetBool("twotoned.maxSafety.isolatedBlockFonts", false);
++  }
++
+   RefPtr<LoadedOriginSet> loadedOrigins = CurrentLoadedOriginSet();
+   if (!loadedOrigins) {
+     return IPC_FAIL(this, "Always initialized before this point");
+--- a/dom/ipc/ContentChild.h
++++ b/dom/ipc/ContentChild.h
+@@ -124,6 +124,12 @@
+   void InitGraphicsDeviceData(const ContentDeviceData& aData);
+ 
+   static ContentChild* GetSingleton() { return sSingleton; }
++
++  // TwoToned: Maximum safety for private windows and burner tabs. True in
++  // their JIT-off processes: no WebGL, and no downloaded fonts if chosen.
++  // Read from any thread.
++  static bool TwoTonedBlocksWebGL() { return sTwoTonedNoWebGL; }
++  static bool TwoTonedBlocksFonts() { return sTwoTonedNoFonts; }
+ 
+   const AppInfo& GetAppInfo() { return mAppInfo; }
+ 
+@@ -921,6 +927,8 @@
+   nsCString mProcessName;
+ 
+   static ContentChild* sSingleton;
++  static Atomic<bool, Relaxed> sTwoTonedNoWebGL;
++  static Atomic<bool, Relaxed> sTwoTonedNoFonts;
+ 
+   class ShutdownCanary;
+   static StaticAutoPtr<ShutdownCanary> sShutdownCanary;
+--- a/dom/ipc/ProcessIsolation.cpp
++++ b/dom/ipc/ProcessIsolation.cpp
+@@ -158,6 +158,21 @@
+   }
+ 
+   return isJitAllowed;
++}
++
++/**
++ * TwoToned: Maximum safety for private windows and burner tabs. Their pages
++ * run in processes with the JIT off (the same processes Firefox uses for the
++ * "jit" enterprise policy), which also turns off WebAssembly. Burner tabs use
++ * containers 0x70000000 to 0x7effffff: keep in step with
++ * TwoTonedBurner.sys.mjs.
++ */
++static bool TwoTonedNoJitFor(const OriginAttributes& aAttrs) {
++  if (!Preferences::GetBool("twotoned.maxSafety.isolated", false)) {
++    return false;
++  }
++  return aAttrs.IsPrivateBrowsing() || (aAttrs.mUserContextId >= 0x70000000 &&
++                                        aAttrs.mUserContextId < 0x7f000000);
+ }
+ 
+ /**
+@@ -1039,7 +1054,8 @@
+ 
+   options.mRemoteType = RemoteType::SharedWeb(originAttributes);
+ 
+-  if (!AllowJITForSiteOrigin(siteOriginURI, aParentWindow)) {
++  if (!AllowJITForSiteOrigin(siteOriginURI, aParentWindow) ||
++      TwoTonedNoJitFor(originAttributes)) {
+     options.mRemoteType = options.mRemoteType.WithDisableJit(true);
+   }
+ 
+@@ -1234,7 +1250,8 @@
+   options.mRemoteType =
+       RemoteType::SharedWeb(resultOrPrecursor->OriginAttributesRef());
+ 
+-  if (!AllowJITForSiteOrigin(siteOriginURI, nullptr)) {
++  if (!AllowJITForSiteOrigin(siteOriginURI, nullptr) ||
++      TwoTonedNoJitFor(resultOrPrecursor->OriginAttributesRef())) {
+     options.mRemoteType = options.mRemoteType.WithDisableJit(true);
+   }
+ 
+@@ -1445,7 +1462,8 @@
+ 
+   RemoteType remoteType = RemoteType::SharedWeb(aOriginAttributes);
+ 
+-  if (!AllowJITForSiteOrigin(siteOriginURI, nullptr)) {
++  if (!AllowJITForSiteOrigin(siteOriginURI, nullptr) ||
++      TwoTonedNoJitFor(aOriginAttributes)) {
+     remoteType = remoteType.WithDisableJit(true);
+   }
+ 
+--- a/gfx/thebes/gfxPlatform.cpp
++++ b/gfx/thebes/gfxPlatform.cpp
+@@ -1657,6 +1657,10 @@
+ }
+ 
+ bool gfxPlatform::DownloadableFontsEnabled() {
++  // TwoToned: Maximum safety in private windows and burner tabs.
++  if (mozilla::dom::ContentChild::TwoTonedBlocksFonts()) {
++    return false;
++  }
+   if (mAllowDownloadableFonts == UNINITIALIZED_VALUE) {
+     mAllowDownloadableFonts =
+         Preferences::GetBool(GFX_DOWNLOADABLE_FONTS_ENABLED, false);

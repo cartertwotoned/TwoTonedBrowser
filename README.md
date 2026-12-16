@@ -52,7 +52,8 @@ turned off or changed in Settings.
 - Optional: keep history only for sites you trust, and a VPN guard that asks before a
   site opens or a search runs without a VPN (both off unless you turn them on)
 - Maximum safety (off unless you turn it on): turns off the fast JavaScript compilers and
-  WebGL for web pages, the parts most used in attacks. Pages are slower and some won't work
+  WebGL for web pages, the parts most used in attacks, everywhere, only on sites you haven't
+  trusted, or only in private windows and burner tabs. Pages are slower and some won't work
 - Password guidance: a separate password manager is recommended, or the built-in one with
   a Primary Password. Seeing saved passwords asks for your computer's password
 - Dangerous site warnings: pages on sites known for malware, phishing or scams are

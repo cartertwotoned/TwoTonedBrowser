@@ -3,7 +3,6 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import {
-  BASE_PRESETS,
   DEFAULTS,
   PREFS,
   sanitizeColor,
@@ -94,7 +93,7 @@ const { sleptMessage } = ChromeUtils.importESModule(
   "resource:///modules/twotoned/TwoTonedUI.sys.mjs"
 );
 
-import { PRESETS, buildSwatches, getColor, serviceRow } from "chrome://browser/content/twotoned/widgets.mjs";
+import { PRESETS, buildBaseSwatches, buildSwatches, getColor, serviceRow } from "chrome://browser/content/twotoned/widgets.mjs";
 const { TwoTonedVPN, VPN_PREF, VPN_TOPIC } = ChromeUtils.importESModule(
   "resource:///modules/twotoned/TwoTonedVPN.sys.mjs"
 );
@@ -131,7 +130,10 @@ function formatDate(seconds) {
   });
 }
 
-/** Maximum safety: Off or Everywhere, its two extra switches, and restarting to apply it. */
+/**
+ * Maximum safety: Off, Private windows and burner tabs, or Everywhere, its
+ * two extra switches, and restarting to apply it.
+ */
 function initMaxSafety() {
   let update = [
     bindChoice(
@@ -141,7 +143,7 @@ function initMaxSafety() {
     ),
     bindSwitch(
       "max-safety-wasm",
-      () => Services.prefs.getBoolPref(MAX_SAFETY_PREFS.wasm, true),
+      () => Services.prefs.getBoolPref(MAX_SAFETY_PREFS.wasm, false),
       on => Services.prefs.setBoolPref(MAX_SAFETY_PREFS.wasm, on)
     ),
     bindSwitch(
@@ -152,8 +154,17 @@ function initMaxSafety() {
   ];
   let render = () => {
     update.forEach(fn => fn());
-    setDependent("max-safety-wasm", TwoTonedMaxSafety.on);
+    // WebAssembly is always off in private and burner tabs, so the switch is
+    // only for Everywhere.
+    setDependent("max-safety-wasm", TwoTonedMaxSafety.everywhere);
+    $("#max-safety-wasm-off").textContent = !TwoTonedMaxSafety.on
+      ? "Turn on Maximum safety above to change this."
+      : TwoTonedMaxSafety.mode == "untrusted"
+        ? "WebAssembly is already off on sites you haven't trusted, and in private windows and burner tabs. This switch is for Everywhere."
+        : "WebAssembly is already off in private windows and burner tabs. This switch is for Everywhere.";
     setDependent("max-safety-fonts", TwoTonedMaxSafety.on);
+    $("#max-safety-private-note").hidden = !TwoTonedMaxSafety.on;
+    $("#max-safety-untrusted-note").hidden = TwoTonedMaxSafety.mode != "untrusted";
     $("#max-safety-restart").hidden = !TwoTonedMaxSafety.needsRestart;
   };
   $("#max-safety-restart-now").addEventListener("click", () => {
@@ -722,65 +733,6 @@ function bindRange(id, pref) {
       input.value = Services.prefs.getIntPref(pref, 100);
     }
     output.textContent = `${input.value}%`;
-  };
-}
-
-/**
- * The browser's main color for the mode in use: TwoToned's own, a few
- * presets, or any color. Dark and light mode each keep their own.
- */
-function buildBaseSwatches(container) {
-  let currentMode = () => (Services.prefs.getStringPref(PREFS.mode, "dark") == "light" ? "light" : "dark");
-  let prefFor = mode => (mode == "light" ? PREFS.lightBase : PREFS.darkBase);
-  let shown = null;
-  let custom = document.createElement("label");
-  custom.className = "swatch custom";
-  custom.title = "Custom color";
-  let input = document.createElement("input");
-  input.type = "color";
-  input.setAttribute("aria-label", "Custom color");
-  input.addEventListener("input", () => Services.prefs.setStringPref(prefFor(currentMode()), input.value));
-  custom.append(input);
-  let buttons = [];
-
-  let build = mode => {
-    shown = mode;
-    let own = mode == "light" ? "#E6E8EE" : "#101218";
-    let presets = [["TwoToned", own, true], ...BASE_PRESETS[mode]];
-    buttons = presets.map(([name, hex, isOwn]) => {
-      let button = document.createElement("button");
-      button.type = "button";
-      button.className = "swatch";
-      button.setAttribute("role", "radio");
-      button.title = name;
-      button.setAttribute("aria-label", name);
-      button.dataset.color = isOwn ? "" : hex;
-      button.style.backgroundColor = hex;
-      button.style.boxShadow = "inset 0 0 0 1px color-mix(in srgb, currentColor 30%, transparent)";
-      button.addEventListener("click", () =>
-        isOwn ? Services.prefs.clearUserPref(prefFor(mode)) : Services.prefs.setStringPref(prefFor(mode), hex)
-      );
-      return button;
-    });
-    container.replaceChildren(...buttons, custom);
-  };
-
-  return () => {
-    let mode = currentMode();
-    if (shown != mode) {
-      build(mode);
-    }
-    let picked = sanitizeColor(Services.prefs.getStringPref(prefFor(mode), ""), "");
-    let matched = false;
-    for (let button of buttons) {
-      let selected = button.dataset.color == picked;
-      matched ||= selected;
-      button.setAttribute("aria-checked", selected);
-    }
-    custom.toggleAttribute("selected", !matched);
-    custom.style.backgroundColor = matched ? "" : picked;
-    input.value = (picked || (mode == "light" ? "#e6e8ee" : "#101218")).toLowerCase();
-    $("#base-label").textContent = mode == "light" ? "Browser color in light mode" : "Browser color in dark mode";
   };
 }
 
@@ -2039,7 +1991,7 @@ function init() {
       mode => Services.prefs.setStringPref(PREFS.mode, mode)
     )
   );
-  updaters.push(buildBaseSwatches($("#base-swatches")));
+  updaters.push(buildBaseSwatches($("#base-swatches"), $("#base-label")));
   updaters.push(buildSwatches($("#accent-swatches"), PREFS.color, DEFAULTS.color));
   updaters.push(buildSwatches($("#secondary-swatches"), PREFS.secondary, DEFAULTS.secondary));
   updaters.push(
@@ -2260,7 +2212,14 @@ function init() {
       "sync-settings",
       () => Services.prefs.getBoolPref(SYNC_PREFS.settings, true),
       on => Services.prefs.setBoolPref(SYNC_PREFS.settings, on)
-    )
+    ),
+    () => {
+      // Notes on what syncs with TwoToned's settings, shown only while it does.
+      let syncing = Services.prefs.getBoolPref(SYNC_PREFS.settings, true);
+      for (let note of document.querySelectorAll("[data-settings-sync]")) {
+        note.hidden = !syncing;
+      }
+    }
   );
   initSiteCheck();
   initSites();

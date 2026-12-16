@@ -137,12 +137,12 @@ add_task(async function max_safety() {
   equal(Services.prefs.getBoolPref("javascript.options.baselinejit"), false, "Baseline off");
   equal(Services.prefs.getBoolPref("javascript.options.jit_trustedprincipals"), true, "the browser keeps its JIT");
   equal(Services.prefs.getBoolPref("webgl.disabled"), true, "WebGL off");
-  equal(Services.prefs.getBoolPref("javascript.options.wasm"), false, "WebAssembly off by default with it");
+  equal(Services.prefs.getBoolPref("javascript.options.wasm"), true, "WebAssembly stays unless chosen");
   equal(Services.prefs.getBoolPref("gfx.downloadable_fonts.enabled"), true, "fonts stay unless chosen");
   ok(TwoTonedMaxSafety.needsRestart, "open tabs need a restart");
-  Services.prefs.setBoolPref("twotoned.maxSafety.blockWasm", false);
+  Services.prefs.setBoolPref("twotoned.maxSafety.blockWasm", true);
   Services.prefs.setBoolPref("twotoned.maxSafety.blockFonts", true);
-  equal(Services.prefs.getBoolPref("javascript.options.wasm"), true, "WebAssembly allowed");
+  equal(Services.prefs.getBoolPref("javascript.options.wasm"), false, "WebAssembly off");
   equal(Services.prefs.getBoolPref("gfx.downloadable_fonts.enabled"), false, "fonts off");
   Services.prefs.clearUserPref("twotoned.maxSafety.blockWasm");
   Services.prefs.clearUserPref("twotoned.maxSafety.blockFonts");
@@ -150,4 +150,47 @@ add_task(async function max_safety() {
   equal(Services.prefs.getBoolPref("javascript.options.ion"), firefoxIon, "Firefox's value back");
   equal(Services.prefs.getBoolPref("webgl.disabled"), false, "WebGL back");
   ok(!TwoTonedMaxSafety.needsRestart, "nothing to restart");
+  equal(Services.prefs.getBoolPref("twotoned.maxSafety.isolated"), false, "private and burner tabs as normal");
+
+  // Private windows and burner tabs only: JIT-off processes (patches/0018).
+  Services.prefs.setStringPref("twotoned.maxSafety.mode", "private");
+  ok(TwoTonedMaxSafety.on && !TwoTonedMaxSafety.everywhere, "private mode");
+  equal(Services.prefs.getBoolPref("twotoned.maxSafety.isolated"), true, "private and burner processes without the JIT");
+  equal(Services.prefs.getBoolPref("twotoned.maxSafety.isolatedBlockFonts"), false, "their fonts stay unless chosen");
+  equal(Services.prefs.getBoolPref("javascript.options.ion"), firefoxIon, "normal tabs keep the JIT");
+  equal(Services.prefs.getBoolPref("webgl.disabled"), false, "and WebGL");
+  ok(!TwoTonedMaxSafety.needsRestart, "no restart needed");
+  ok(
+    TwoTonedMaxSafety.appliesTo({ privateOrBurner: true }) &&
+      !TwoTonedMaxSafety.appliesTo({ trusted: false }),
+    "applies to private and burner tabs only"
+  );
+  equal(Services.prefs.getBoolPref("twotoned.maxSafety.untrusted"), false, "not to untrusted sites");
+  Services.prefs.setBoolPref("twotoned.maxSafety.blockFonts", true);
+  equal(Services.prefs.getBoolPref("twotoned.maxSafety.isolatedBlockFonts"), true, "their fonts off");
+  equal(Services.prefs.getBoolPref("gfx.downloadable_fonts.enabled"), true, "normal tabs keep fonts");
+  Services.prefs.clearUserPref("twotoned.maxSafety.blockFonts");
+
+  // Sites you haven't trusted: the same JIT-off processes (patches/0019).
+  Services.prefs.setStringPref("twotoned.maxSafety.mode", "untrusted");
+  ok(TwoTonedMaxSafety.on && !TwoTonedMaxSafety.everywhere, "untrusted mode");
+  equal(Services.prefs.getBoolPref("twotoned.maxSafety.isolated"), true, "JIT-off processes");
+  equal(Services.prefs.getBoolPref("twotoned.maxSafety.untrusted"), true, "for untrusted sites too");
+  equal(Services.prefs.getBoolPref("javascript.options.ion"), firefoxIon, "trusted sites keep the JIT");
+  equal(Services.prefs.getBoolPref("webgl.disabled"), false, "and WebGL");
+  ok(!TwoTonedMaxSafety.needsRestart, "no restart needed");
+  ok(TwoTonedMaxSafety.appliesTo({ trusted: false }), "applies to untrusted sites");
+  ok(!TwoTonedMaxSafety.appliesTo({ trusted: true }), "not to trusted sites");
+  ok(TwoTonedMaxSafety.appliesTo({ privateOrBurner: true, trusted: true }), "private and burner tabs stay strict");
+  ok(!TwoTonedMaxSafety.appliesTo({}), "not to pages that aren't websites");
+  Services.prefs.setStringPref("twotoned.maxSafety.mode", "everywhere");
+  equal(Services.prefs.getBoolPref("twotoned.maxSafety.untrusted"), false, "Everywhere covers them already");
+  ok(TwoTonedMaxSafety.appliesTo({ trusted: true }), "Everywhere includes trusted sites");
+  Services.prefs.clearUserPref("twotoned.maxSafety.mode");
+
+  Services.prefs.setStringPref("twotoned.maxSafety.mode", "nonsense");
+  ok(!TwoTonedMaxSafety.on, "an unknown value is off");
+  Services.prefs.clearUserPref("twotoned.maxSafety.mode");
+  equal(Services.prefs.getBoolPref("twotoned.maxSafety.isolated"), false, "off again");
+  equal(Services.prefs.getBoolPref("twotoned.maxSafety.untrusted"), false, "untrusted sites as normal");
 });

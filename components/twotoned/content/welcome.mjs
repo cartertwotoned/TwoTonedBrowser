@@ -5,7 +5,7 @@
 // The welcome tour (about:twotoned-welcome), shown once on a new profile.
 
 import { DEFAULTS, PREFS, textOn } from "resource:///modules/twotoned/TwoTonedAccent.sys.mjs";
-import { buildSwatches, getColor, serviceRow } from "chrome://browser/content/twotoned/widgets.mjs";
+import { buildBaseSwatches, buildSwatches, getColor, serviceRow } from "chrome://browser/content/twotoned/widgets.mjs";
 
 const { TwoTonedStartPages } = ChromeUtils.importESModule(
   "resource:///modules/twotoned/TwoTonedStartPages.sys.mjs"
@@ -92,6 +92,7 @@ function initLook() {
     () => (Services.prefs.getBoolPref("sidebar.verticalTabs", true) ? "vertical" : "horizontal"),
     layout => Services.prefs.setBoolPref("sidebar.verticalTabs", layout == "vertical")
   );
+  updaters.push(buildBaseSwatches($("#base-swatches"), $("#base-label")));
   updaters.push(buildSwatches($("#accent-swatches"), PREFS.color, DEFAULTS.color));
   updaters.push(buildSwatches($("#secondary-swatches"), PREFS.secondary, DEFAULTS.secondary));
   updaters.push(() => {

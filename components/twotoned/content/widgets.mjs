@@ -4,7 +4,7 @@
 
 // Controls shared by TwoToned Settings and the welcome tour.
 
-import { sanitizeColor, textOn } from "resource:///modules/twotoned/TwoTonedAccent.sys.mjs";
+import { BASE_PRESETS, PREFS, sanitizeColor, textOn } from "resource:///modules/twotoned/TwoTonedAccent.sys.mjs";
 
 const { TwoTonedSiteCheck } = ChromeUtils.importESModule(
   "resource:///modules/twotoned/TwoTonedSiteCheck.sys.mjs"
@@ -66,6 +66,66 @@ export function buildSwatches(container, pref, fallback) {
   };
   update();
   return update;
+}
+
+/**
+ * The browser's main color for the mode in use: TwoToned's own, a few
+ * presets, or any color. Dark and light mode each keep their own. The label
+ * names the mode being chosen for.
+ */
+export function buildBaseSwatches(container, label) {
+  let currentMode = () => (Services.prefs.getStringPref(PREFS.mode, "dark") == "light" ? "light" : "dark");
+  let prefFor = mode => (mode == "light" ? PREFS.lightBase : PREFS.darkBase);
+  let shown = null;
+  let custom = document.createElement("label");
+  custom.className = "swatch custom";
+  custom.title = "Custom color";
+  let input = document.createElement("input");
+  input.type = "color";
+  input.setAttribute("aria-label", "Custom color");
+  input.addEventListener("input", () => Services.prefs.setStringPref(prefFor(currentMode()), input.value));
+  custom.append(input);
+  let buttons = [];
+
+  let build = mode => {
+    shown = mode;
+    let own = mode == "light" ? "#E6E8EE" : "#101218";
+    let presets = [["TwoToned", own, true], ...BASE_PRESETS[mode]];
+    buttons = presets.map(([name, hex, isOwn]) => {
+      let button = document.createElement("button");
+      button.type = "button";
+      button.className = "swatch";
+      button.setAttribute("role", "radio");
+      button.title = name;
+      button.setAttribute("aria-label", name);
+      button.dataset.color = isOwn ? "" : hex;
+      button.style.backgroundColor = hex;
+      button.style.boxShadow = "inset 0 0 0 1px color-mix(in srgb, currentColor 30%, transparent)";
+      button.addEventListener("click", () =>
+        isOwn ? Services.prefs.clearUserPref(prefFor(mode)) : Services.prefs.setStringPref(prefFor(mode), hex)
+      );
+      return button;
+    });
+    container.replaceChildren(...buttons, custom);
+  };
+
+  return () => {
+    let mode = currentMode();
+    if (shown != mode) {
+      build(mode);
+    }
+    let picked = sanitizeColor(Services.prefs.getStringPref(prefFor(mode), ""), "");
+    let matched = false;
+    for (let button of buttons) {
+      let selected = button.dataset.color == picked;
+      matched ||= selected;
+      button.setAttribute("aria-checked", selected);
+    }
+    custom.toggleAttribute("selected", !matched);
+    custom.style.backgroundColor = matched ? "" : picked;
+    input.value = (picked || (mode == "light" ? "#e6e8ee" : "#101218")).toLowerCase();
+    label.textContent = mode == "light" ? "Browser color in light mode" : "Browser color in dark mode";
+  };
 }
 
 /** A key field for one site-check service, with Show, Test key and how to get one. */

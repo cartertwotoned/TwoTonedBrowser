@@ -162,6 +162,7 @@
           <div class="label">
             <span class="title">Pages to open</span>
             <span class="subtle">Each opens in its own tab, in this order.</span>
+            <span class="subtle sync-note" data-settings-sync>Syncs with your Mozilla account, end-to-end encrypted. Anyone who signs in to your account can see it.</span>
           </div>
           <ul class="site-list" id="startup-pages" data-empty="No pages yet. Until you add one, the new tab page opens."></ul>
           <form class="add-row" id="startup-add-form">
@@ -220,6 +221,7 @@
           <div class="label">
             <label class="title" for="newtab-shortcuts">Shortcuts</label>
             <span class="subtle">Most visited sites come from your history on this device.</span>
+            <span class="subtle sync-note" data-settings-sync>Shortcuts you pin or remove: syncs with your Mozilla account, end-to-end encrypted. Anyone who signs in to your account can see it.</span>
           </div>
           <select class="select" id="newtab-shortcuts"><option value="mixed">Yours, then most visited</option><option value="own">Only yours</option><option value="off">Off</option></select>
         </div>
@@ -475,7 +477,8 @@
           <div class="label">
             <span class="title" id="notes-side-label">Notes panel side</span>
             <span class="subtle">Open notes from the TwoToned menu, or with <span id="notes-shortcut"></span>.
-              Each site has one note, shared by all its pages and subdomains.</span>
+              Each site has one note, shared by all its pages and subdomains. Notes stay on this computer: they're
+              never synced.</span>
           </div>
           <div class="segmented" role="radiogroup" aria-labelledby="notes-side-label">
             <button type="button" role="radio" data-notesside="left">Left</button>
@@ -757,6 +760,9 @@
 
       <section id="passwords" data-search="password passwords manager primary bitwarden 1password proton keepass logins saved" aria-labelledby="passwords-heading">
         <h2 id="passwords-heading">Passwords</h2>
+        <p class="subtle intro">Passwords saved in TwoToned sync with your Mozilla account when Passwords is ticked
+          in Sync, end-to-end encrypted. Anyone who signs in to your account can see them, so protect it with a
+          strong password of its own and two-step authentication.</p>
 
         <div class="row">
           <div class="label">
@@ -989,12 +995,21 @@
               compilers and WebGL (3D graphics). Pages will be slower (JavaScript can be several times slower on
               heavy sites) and some won't work: maps, games, 3D, video editors and some web apps. TwoToned itself
               stays fast.</span>
+            <span class="subtle" id="max-safety-private-note" hidden>Private windows and burner tabs go further:
+              JavaScript runs with no compiler at all and WebAssembly is off. Tabs that are already open change when
+              you next open a page in them (reloading isn't enough).</span>
+            <span class="subtle" id="max-safety-untrusted-note" hidden>Every site you haven't trusted runs this way
+              too: no JavaScript compiler, no WebAssembly and no WebGL. Sites you trust run normally, except in
+              private windows and burner tabs. Trusting a site also keeps its cookies; it applies when you next open
+              a page on it.</span>
             <span class="subtle" id="max-safety-restart" hidden>Restart TwoToned to apply this to tabs that are
               already open. <button type="button" class="link-button" id="max-safety-restart-now">Restart
               now</button></span>
           </div>
           <select class="select" id="max-safety">
             <option value="off">Off</option>
+            <option value="private">Private windows and burner tabs</option>
+            <option value="untrusted">Sites you haven't trusted</option>
             <option value="everywhere">Everywhere</option>
           </select>
         </div>
@@ -1028,7 +1043,8 @@
           with it before the page loads (well-known sites are skipped). You'll see "Checking this site"
           for a moment; sites that pass aren't checked again for 30 days, and sites a service reports
           warn every time. Unlike the checks above, this sends the site's address (not the page, and no
-          cookies) to each service you add a key for, along with your IP address.
+          cookies) to each service you add a key for, along with your IP address. Keys stay on this computer:
+          they're never synced.
         </p>
         <div id="sitecheck-services"></div>
         <div class="row">
@@ -1105,6 +1121,20 @@
               tab picture, extension buttons and "open anyway" choices on warnings.</span>
           </div>
           <input type="checkbox" class="switch" id="sync-settings" />
+        </div>
+        <div class="row column">
+          <div class="label">
+            <span class="title">What's in your Mozilla account</span>
+            <span class="subtle">When you use Sync, these are copied to your Mozilla account: what you tick in
+              Sync (bookmarks, history, open tabs, passwords, addresses, cards and add-ons), your Lists (they're
+              bookmarks), and with Sync TwoToned settings on, your trusted sites, site account names, start pages,
+              new tab shortcuts and other site choices. It's end-to-end encrypted, so Mozilla can't read it, but
+              anyone who signs in to your account can: give it a strong password of its own and turn on two-step
+              authentication. To keep something only on this computer, untick it in Sync or don't use that
+              feature. Throughout Settings, things that sync say so.</span>
+            <span class="subtle">Never synced, kept on this computer: site notes, API keys, the Claude connection,
+              App lock, encrypted DNS settings and the new tab picture.</span>
+          </div>
         </div>
       </section>
 
@@ -1191,6 +1221,9 @@
 
       <section id="sites" data-search="trusted sites exceptions" aria-labelledby="sites-heading">
         <h2 id="sites-heading">Sites</h2>
+        <p class="subtle intro sync-note" data-settings-sync>These lists (which sites you trust, your site accounts'
+          names and the rest) sync with your Mozilla account, end-to-end encrypted. Anyone who signs in to your
+          account can see them, and so which sites you use.</p>
 
         <div class="row column">
           <div class="label">

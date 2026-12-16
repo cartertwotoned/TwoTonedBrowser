@@ -1,0 +1,89 @@
+--- a/dom/ipc/ProcessIsolation.cpp
++++ b/dom/ipc/ProcessIsolation.cpp
+@@ -167,15 +167,56 @@
+  * containers 0x70000000 to 0x7effffff: keep in step with
+  * TwoTonedBurner.sys.mjs.
+  */
+-static bool TwoTonedNoJitFor(const OriginAttributes& aAttrs) {
++static bool TwoTonedUntrusted(nsIURI* aSiteOriginURI);
++
++static bool TwoTonedNoJitFor(const OriginAttributes& aAttrs,
++                             nsIURI* aSiteOriginURI) {
+   if (!Preferences::GetBool("twotoned.maxSafety.isolated", false)) {
+     return false;
+   }
+-  return aAttrs.IsPrivateBrowsing() || (aAttrs.mUserContextId >= 0x70000000 &&
+-                                        aAttrs.mUserContextId < 0x7f000000);
++  return aAttrs.IsPrivateBrowsing() ||
++         (aAttrs.mUserContextId >= 0x70000000 &&
++          aAttrs.mUserContextId < 0x7f000000) ||
++         TwoTonedUntrusted(aSiteOriginURI);
+ }
+ 
+ /**
++ * TwoToned: Maximum safety for sites you haven't trusted. A site is trusted
++ * when https://<site> has the persist-data-on-shutdown permission with no
++ * origin attributes: keep in step with TwoTonedSites.sys.mjs. Anything we
++ * can't check counts as untrusted.
++ */
++static bool TwoTonedUntrusted(nsIURI* aSiteOriginURI) {
++  if (!aSiteOriginURI ||
++      !Preferences::GetBool("twotoned.maxSafety.untrusted", false)) {
++    return false;
++  }
++  if (!aSiteOriginURI->SchemeIs("http") && !aSiteOriginURI->SchemeIs("https")) {
++    return false;
++  }
++  nsAutoCString host;
++  if (NS_FAILED(aSiteOriginURI->GetAsciiHost(host)) || host.IsEmpty()) {
++    return true;
++  }
++  nsCOMPtr<nsIURI> httpsURI;
++  if (NS_FAILED(NS_NewURI(getter_AddRefs(httpsURI), "https://"_ns + host))) {
++    return true;
++  }
++  nsCOMPtr<nsIPrincipal> principal =
++      BasePrincipal::CreateContentPrincipal(httpsURI, OriginAttributes());
++  RefPtr<PermissionManager> perms = PermissionManager::GetInstance();
++  if (!principal || !perms) {
++    return true;
++  }
++  uint32_t perm = nsIPermissionManager::UNKNOWN_ACTION;
++  if (NS_FAILED(perms->TestExactPermissionFromPrincipal(
++          principal, "persist-data-on-shutdown"_ns, &perm))) {
++    return true;
++  }
++  return perm != nsIPermissionManager::ALLOW_ACTION;
++}
++
++/**
+  * Certain URIs have special isolation behaviour, and need to be loaded within
+  * specific process types.
+  */
+@@ -1055,7 +1096,7 @@
+   options.mRemoteType = RemoteType::SharedWeb(originAttributes);
+ 
+   if (!AllowJITForSiteOrigin(siteOriginURI, aParentWindow) ||
+-      TwoTonedNoJitFor(originAttributes)) {
++      TwoTonedNoJitFor(originAttributes, siteOriginURI)) {
+     options.mRemoteType = options.mRemoteType.WithDisableJit(true);
+   }
+ 
+@@ -1251,7 +1292,7 @@
+       RemoteType::SharedWeb(resultOrPrecursor->OriginAttributesRef());
+ 
+   if (!AllowJITForSiteOrigin(siteOriginURI, nullptr) ||
+-      TwoTonedNoJitFor(resultOrPrecursor->OriginAttributesRef())) {
++      TwoTonedNoJitFor(resultOrPrecursor->OriginAttributesRef(), siteOriginURI)) {
+     options.mRemoteType = options.mRemoteType.WithDisableJit(true);
+   }
+ 
+@@ -1463,7 +1504,7 @@
+   RemoteType remoteType = RemoteType::SharedWeb(aOriginAttributes);
+ 
+   if (!AllowJITForSiteOrigin(siteOriginURI, nullptr) ||
+-      TwoTonedNoJitFor(aOriginAttributes)) {
++      TwoTonedNoJitFor(aOriginAttributes, siteOriginURI)) {
+     remoteType = remoteType.WithDisableJit(true);
+   }
+ 

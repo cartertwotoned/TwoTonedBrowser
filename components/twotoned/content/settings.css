@@ -322,6 +322,11 @@ section.collapsed > .section-body {
   cursor: default;
 }
 
+/* Notes on what syncs, hidden while TwoToned's settings don't sync. */
+[data-settings-sync][hidden] {
+  display: none;
+}
+
 /* A control that depends on another setting: dimmed, with a note saying which. */
 .off-hint {
   font-style: italic;

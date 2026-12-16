@@ -9,6 +9,9 @@ version number when releasing.
 
 New:
 
+- Firefox 162.0.1, with its security fixes.
+- The welcome tour lets you choose the browser's main color too, next to the
+  accent color.
 - Always on: Encrypted Client Hello set explicitly, Global Privacy Control in
   every window, no OCSP lookups (CRLite checks certificates on your computer),
   bounce tracking protection with trusted sites exempt, and WebRTC never shares
@@ -21,6 +24,11 @@ New:
   default), Quad9 without malware blocking, Cloudflare, NextDNS, or your own.
   Each connects to its provider's fixed address, so finding the provider
   doesn't go through your network's DNS.
+- Settings says what goes to your Mozilla account when you use Sync, next to
+  each thing that syncs (Lists, trusted sites, site accounts, start pages,
+  new tab shortcuts, passwords), and what's never synced (site notes, API
+  keys). Sync is end-to-end encrypted, but anyone who signs in to your
+  account can see it.
 - Settings says when encrypted DNS is off because the computer's parental
   controls limit websites (on a Mac, Screen Time's web content limits).
 - Passwords, in Settings and the welcome tour: a separate password manager is
@@ -38,7 +46,10 @@ New:
 - Maximum safety (TwoToned Settings › Safety), off by default: turns off the
   fast JavaScript compilers and WebGL for web pages, and optionally
   WebAssembly and fonts that sites download. Pages are slower and some won't
-  work; TwoToned itself stays fast. The TwoToned menu says when it's on.
+  work; TwoToned itself stays fast. Use it everywhere, only on sites you
+  haven't trusted, or only in private windows and burner tabs. Untrusted
+  sites, private windows and burner tabs go further: no JavaScript compiler
+  at all and no WebAssembly. The TwoToned menu says when it's on.
 
 Fixed:
 

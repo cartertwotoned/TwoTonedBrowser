@@ -414,7 +414,9 @@ export const TwoTonedSiteMenu = {
       heading.textContent = site;
       this._renderSite(body, browser, site, isPrivate, note);
     }
-    if (TwoTonedMaxSafety.on) {
+    let privateOrBurner = isPrivate || TwoTonedBurner.isBurnerTab(tab);
+    let trusted = site ? TwoTonedSites.isTrusted(site) : null;
+    if (TwoTonedMaxSafety.appliesTo({ privateOrBurner, trusted })) {
       let safety = doc.createElementNS(HTML_NS, "p");
       safety.id = "twotoned-menu-max-safety";
       safety.style.cssText = "margin: 0; opacity: 0.75; font-size: 0.9em;";

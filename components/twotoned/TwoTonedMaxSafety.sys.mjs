@@ -14,14 +14,35 @@
  * The JIT settings are read when a process starts: TwoTonedStartup runs this
  * before the first window, so pages get them from the start. Changing it later
  * applies to new pages' processes; a restart applies it to every tab.
+ *
+ * "Private windows and burner tabs" runs just those pages in processes with
+ * the JIT off entirely, which also turns off WebAssembly (Firefox's own
+ * JIT-off processes, made for an enterprise policy). They get no WebGL, and
+ * no downloaded fonts if chosen. That's patches/0018, which reads the
+ * isolated prefs below. Pages pick it up when the tab opens another page
+ * (a reload keeps its process), without a restart. "Everywhere" does the same for
+ * private windows and burner tabs too.
+ *
+ * "Sites you haven't trusted" does the same for every site you haven't
+ * trusted, in any window (patches/0019, which checks TwoTonedSites' trusted
+ * permission). Trusted sites run normally, except in private windows and
+ * burner tabs. Trusting or untrusting a site applies when a page on it is
+ * next opened.
  */
 
 export const MAX_SAFETY_PREFS = {
-  mode: "twotoned.maxSafety.mode", // "off" or "everywhere"
+  mode: "twotoned.maxSafety.mode", // "off", "private", "untrusted" or "everywhere"
   wasm: "twotoned.maxSafety.blockWasm", // also turn off WebAssembly
   fonts: "twotoned.maxSafety.blockFonts", // also turn off fonts that sites download
 };
 export const MAX_SAFETY_TOPIC = "twotoned-max-safety-changed";
+export const MAX_SAFETY_MODES = ["off", "private", "untrusted", "everywhere"];
+
+// Read by patches/0018 for private windows and burner tabs.
+const ISOLATED = "twotoned.maxSafety.isolated";
+const ISOLATED_FONTS = "twotoned.maxSafety.isolatedBlockFonts";
+// Read by patches/0019: also sites you haven't trusted.
+const UNTRUSTED = "twotoned.maxSafety.untrusted";
 
 const JIT = {
   "javascript.options.baselinejit": false,
@@ -75,16 +96,46 @@ export const TwoTonedMaxSafety = {
     }
   },
 
+  /**
+   * "off", "private" (private windows and burner tabs), "untrusted" (those,
+   * and sites you haven't trusted) or "everywhere".
+   */
+  get mode() {
+    let mode = Services.prefs.getStringPref(MAX_SAFETY_PREFS.mode, "off");
+    return MAX_SAFETY_MODES.includes(mode) ? mode : "off";
+  },
+
+  /** On in some or all tabs. */
   get on() {
-    return Services.prefs.getStringPref(MAX_SAFETY_PREFS.mode, "off") == "everywhere";
+    return this.mode != "off";
+  },
+
+  get everywhere() {
+    return this.mode == "everywhere";
+  },
+
+  /**
+   * Whether it applies to a page: in a private window or burner tab, or on a
+   * site that isn't trusted (null for pages that aren't websites).
+   */
+  appliesTo({ privateOrBurner = false, trusted = null } = {}) {
+    switch (this.mode) {
+      case "everywhere":
+        return true;
+      case "untrusted":
+        return privateOrBurner || trusted === false;
+      case "private":
+        return privateOrBurner;
+    }
+    return false;
   },
 
   /** The settings this choice wants, with Firefox's values for the rest. */
   wanted() {
     let want = { ...this._firefox };
-    if (this.on) {
+    if (this.everywhere) {
       Object.assign(want, JIT);
-      if (Services.prefs.getBoolPref(MAX_SAFETY_PREFS.wasm, true)) {
+      if (Services.prefs.getBoolPref(MAX_SAFETY_PREFS.wasm, false)) {
         Object.assign(want, WASM);
       }
       if (Services.prefs.getBoolPref(MAX_SAFETY_PREFS.fonts, false)) {
@@ -108,6 +159,9 @@ export const TwoTonedMaxSafety = {
         Services.prefs.clearUserPref(name);
       }
     }
+    defaults.setBoolPref(ISOLATED, this.on);
+    defaults.setBoolPref(UNTRUSTED, this.mode == "untrusted");
+    defaults.setBoolPref(ISOLATED_FONTS, this.on && Services.prefs.getBoolPref(MAX_SAFETY_PREFS.fonts, false));
     Services.obs.notifyObservers(null, MAX_SAFETY_TOPIC);
   },
 
