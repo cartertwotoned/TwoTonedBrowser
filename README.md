@@ -27,7 +27,7 @@ turned off or changed in Settings.
 - Encrypted DNS through [Quad9](https://quad9.net), which also blocks known malware domains, with no account needed;
   or choose Cloudflare, NextDNS or your own
 - Cookies and site data deleted when you close the browser, except for sites you allow
-- Strict tracking protection, fingerprinting protection (Standard, or Strong if you choose) and tracking-link
+- Strict tracking protection, fingerprinting protection (Standard, or Strong or Blend in if you choose) and tracking-link
   cleaning; Global Privacy Control, Encrypted Client Hello and bounce tracking protection
 - [uBlock Origin](https://github.com/gorhill/uBlock) installed on first run
 - Dark mode and vertical tabs by default, with light mode and your choice of accent colors,

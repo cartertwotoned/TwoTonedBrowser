@@ -407,12 +407,16 @@ export const TwoTonedUpdater = {
     return file;
   },
 
-  /** Downloads, verifies, then quits so the helper can install and relaunch. */
+  /**
+   * Downloads, verifies, then quits so the helper can install and relaunch.
+   * Also tries again after a failed download (the banner's Try again).
+   */
   async installAndRestart() {
-    let manifest = this.state.manifest;
-    if (this.state.status != "available" || !manifest) {
+    let manifest = this.state.manifest ?? this._infobarManifest;
+    if (["checking", "downloading", "installing"].includes(this.state.status) || !manifest) {
       return;
     }
+    this._installFailed = false;
     try {
       let file = await this._download(manifest);
       this._setState({ status: "installing", manifest });
@@ -429,7 +433,8 @@ export const TwoTonedUpdater = {
       Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit);
     } catch (e) {
       console.error("TwoToned update failed", e);
-      this._setState({ status: "error", error: String(e.message ?? e) });
+      this._installFailed = true;
+      this._setState({ status: "error", error: String(e.message ?? e), manifest });
     }
   },
 
@@ -511,36 +516,94 @@ export const TwoTonedUpdater = {
     }
   },
 
+  /**
+   * The update banner in every browser window. It follows the update as it
+   * happens: downloading (which takes a while, and the button would otherwise
+   * seem to do nothing), then any error with Try again.
+   */
   _showInfobars(manifest) {
+    this._infobarManifest = manifest;
+    if (!this._infobarObserver) {
+      this._infobarObserver = () => this._renderInfobars();
+      Services.obs.addObserver(this._infobarObserver, UPDATE_TOPIC);
+    }
+    this._renderInfobars();
+  },
+
+  /** What the banner says now, or null to leave it as it is. */
+  _infobarContent() {
+    let manifest = this._infobarManifest;
+    let { status, error } = this.state;
+    let version = manifest.version;
+    let install = label => ({
+      label,
+      callback: () => {
+        this.installAndRestart();
+        return true; // keep the banner: it shows the download next
+      },
+    });
+    let details = win => ({
+      label: "Details",
+      callback: () => {
+        win.switchToTabHavingURI("about:twotoned#updates", true, {
+          triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
+        });
+        return true;
+      },
+    });
+    if (status == "downloading" || status == "installing") {
+      return {
+        key: "downloading",
+        label: `Downloading TwoToned ${version}. It restarts by itself when it's ready; you can keep browsing.`,
+        buttons: win => [details(win)],
+      };
+    }
+    if (status == "error" && this._installFailed) {
+      return {
+        key: `error:${error}`,
+        label: `TwoToned ${version} couldn't be installed: ${error}`,
+        priority: "PRIORITY_WARNING_MEDIUM",
+        buttons: win => [install("Try again"), details(win)],
+      };
+    }
+    if (status == "available") {
+      return {
+        key: "available",
+        label: `TwoToned ${version} is available. Your data and settings are kept, and a backup is made first.`,
+        buttons: win => [install("Update and restart"), details(win)],
+      };
+    }
+    return null;
+  },
+
+  _renderInfobars() {
+    if (!this._infobarManifest) {
+      return;
+    }
+    let content = this._infobarContent();
+    if (!content) {
+      return;
+    }
+    this._infobarKeys ??= new WeakMap();
     for (let win of Services.wm.getEnumerator("navigator:browser")) {
       let box = win.gNotificationBox;
-      if (!box || box.getNotificationWithValue("twotoned-update")) {
+      if (!box) {
         continue;
       }
+      let shown = box.getNotificationWithValue("twotoned-update");
+      if (shown && this._infobarKeys.get(win) == content.key) {
+        continue;
+      }
+      if (shown) {
+        box.removeNotification(shown);
+      } else if (this._infobarKeys.has(win) && content.key == "available") {
+        continue; // closed by the person: don't bring it back for the same offer
+      }
+      this._infobarKeys.set(win, content.key);
       box.appendNotification(
         "twotoned-update",
-        {
-          label: `TwoToned ${manifest.version} is available. Your data and settings are kept, and a backup is made first.`,
-          priority: box.PRIORITY_INFO_MEDIUM,
-        },
-        [
-          {
-            label: "Update and restart",
-            callback: () => {
-              this.installAndRestart();
-              return false;
-            },
-          },
-          {
-            label: "Details",
-            callback: () => {
-              win.switchToTabHavingURI("about:twotoned#updates", true, {
-                triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
-              });
-              return true;
-            },
-          },
-        ]
+        { label: content.label, priority: box[content.priority ?? "PRIORITY_INFO_MEDIUM"] },
+        content.buttons(win)
       );
     }
   },

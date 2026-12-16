@@ -122,9 +122,25 @@ add_task(async function fingerprinting_level() {
   TwoTonedSites._syncExceptions();
   ok(granular().includes('"relaxed.example"') && granular().includes('"-AllTargets"'), "relaxed sites still get none");
   Services.prefs.clearUserPref("twotoned.sites.relaxed");
+
+  // Blend in: everything, with dark websites off.
+  const { BLEND_IN_FINGERPRINTING } = ChromeUtils.importESModule("resource:///modules/twotoned/TwoTonedSites.sys.mjs");
+  const { TwoTonedDark } = ChromeUtils.importESModule("resource:///modules/twotoned/TwoTonedDark.sys.mjs");
+  let darkBefore = TwoTonedDark.active;
+  Services.prefs.setStringPref("twotoned.fingerprinting.level", "blend");
+  TwoTonedSites._syncExceptions();
+  equal(global(), BLEND_IN_FINGERPRINTING, "Blend in: every protection");
+  ok(!BLEND_IN_FINGERPRINTING.includes("-CSSPrefersColorScheme") && !BLEND_IN_FINGERPRINTING.includes("-JSDateTimeUTC"), "dark mode and local time hidden too");
+  ok(BLEND_IN_FINGERPRINTING.includes("-CanvasImageExtractionPrompt"), "canvas still randomized, not blocked");
+  ok(TwoTonedSites.strongFingerprinting, "trusted sites stay on Standard");
+  ok(!TwoTonedDark.active && TwoTonedDark.blendIn, "dark websites off");
+  Services.prefs.setStringPref("twotoned.fingerprinting.level", "nonsense");
+  equal(TwoTonedSites.fingerprintingLevel, "standard", "an unknown level is Standard");
+
   Services.prefs.clearUserPref("twotoned.fingerprinting.level");
   TwoTonedSites._syncExceptions();
   equal(global(), "", "back to Standard");
+  equal(TwoTonedDark.active, darkBefore, "dark websites as before");
 });
 
 add_task(async function max_safety() {

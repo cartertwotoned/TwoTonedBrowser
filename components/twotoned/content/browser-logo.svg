@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="70 70 2860 2860">
+<!-- TwoToned Browser: the TwoToned mark inside the app icon's ring. -->
+<defs><linearGradient id="ring" gradientUnits="userSpaceOnUse" x1="70" y1="0" x2="2930" y2="0"><stop offset="0.4" stop-color="#1FB0E6"/><stop offset="0.6" stop-color="#8B4FC9"/></linearGradient></defs>
+<g fill="none" stroke="url(#ring)" stroke-width="157"><path d="M1432 151.7A1350 1350 0 0 0 1432 2848.3"/><path d="M1568 151.7A1350 1350 0 0 1 1568 2848.3"/></g>
+<path fill="#1FB0E6" d="M812 767H1052V1088H1476V1305H1052V1900Q1052 2012 1164 2012H1476V2234H1150C945 2234 812 2105 812 1898V1305H499V1088H812Z"/><path fill="#8B4FC9" transform="matrix(-1 0 0 1 3000 0)" d="M812 767H1052V1088H1476V1305H1052V1900Q1052 2012 1164 2012H1476V2234H1150C945 2234 812 2105 812 1898V1305H499V1088H812Z"/>
+</svg>

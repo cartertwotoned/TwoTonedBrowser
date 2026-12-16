@@ -90,6 +90,21 @@ export const STRONG_FINGERPRINTING = [
 ].join(",");
 
 /**
+ * "Blend in": every protection Firefox has, so you look like everyone else
+ * using it, at the cost of your own choices (sites see light mode, UTC time,
+ * English, a US keyboard and no zoom). Only canvas blocking and its prompts
+ * stay off: canvas is randomized instead, since blocking breaks image editors.
+ * TwoToned's own dark websites are off too (TwoTonedDark), because a darkened
+ * page can tell.
+ */
+export const BLEND_IN_FINGERPRINTING = [
+  "+AllTargets",
+  "-CanvasImageExtractionPrompt",
+  "-CanvasExtractionFromThirdPartiesIsBlocked",
+  "-CanvasExtractionBeforeUserInputIsBlocked",
+].join(",");
+
+/**
  * Firefox's own default protections in release builds (RFPTargetsDefault.inc,
  * leaving out the Nightly-only WebGL ones): what trusted sites get under Strong.
  */
@@ -494,7 +509,11 @@ export const TwoTonedSites = {
     // Normal windows use fingerprinting protection (FPP): Firefox's default
     // protections, or Strong. Per-site overrides are relative to that.
     let strong = this.strongFingerprinting;
-    setDefault(FPP_GLOBAL_PREF, strong ? STRONG_FINGERPRINTING : "");
+    let level = this.fingerprintingLevel;
+    setDefault(
+      FPP_GLOBAL_PREF,
+      { strong: STRONG_FINGERPRINTING, blend: BLEND_IN_FINGERPRINTING }[level] ?? ""
+    );
     let forSites = (sites, text) =>
       sites.flatMap(site => [
         { firstPartyDomain: site, overrides: text },
@@ -502,7 +521,7 @@ export const TwoTonedSites = {
       ]);
     let overrides = forSites(lighter, "-AllTargets");
     if (strong) {
-      // Trusted sites get Standard. Only under Strong: an entry replaces
+      // Trusted sites get Standard. Only under Strong and Blend in: an entry replaces
       // Firefox's own fixes for that site.
       let trusted = this.listTrusted().filter(site => !lighter.includes(site));
       overrides.push(...forSites(trusted, STANDARD_FOR_SITE));
@@ -517,8 +536,15 @@ export const TwoTonedSites = {
     setDefault(STRIP_ALLOW_PREF, fixed.join(","));
   },
 
+  /** "standard", "strong" or "blend" (Blend in); anything else is Standard. */
+  get fingerprintingLevel() {
+    let level = Services.prefs.getStringPref(FINGERPRINTING_LEVEL_PREF, "standard");
+    return ["strong", "blend"].includes(level) ? level : "standard";
+  },
+
+  /** Strong or Blend in: more than Firefox's defaults, with trusted sites on Standard. */
   get strongFingerprinting() {
-    return Services.prefs.getStringPref(FINGERPRINTING_LEVEL_PREF, "standard") == "strong";
+    return this.fingerprintingLevel != "standard";
   },
 
   /** Trusted sites (normal windows), as base domains. */

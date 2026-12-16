@@ -1,0 +1,73 @@
+--- a/toolkit/components/resistfingerprinting/nsRFPService.h
++++ b/toolkit/components/resistfingerprinting/nsRFPService.h
+@@ -396,6 +396,10 @@
+   // 98% of the time you should use nsContentUtils::ShouldResistFingerprinting
+   // as the difference will not matter to you.
+   static bool IsRFPPrefEnabled(bool aIsPrivateMode);
++
++  // TwoToned: true for private windows and burner tabs, which share
++  // "Strongest protection in private windows and burner tabs".
++  static bool TwoTonedPrivateForRFP(const OriginAttributes& aAttrs);
+ 
+   static bool IsRFPEnabledFor(
+       bool aIsPrivateMode, RFPTarget aTarget,
+--- a/toolkit/components/resistfingerprinting/nsRFPService.cpp
++++ b/toolkit/components/resistfingerprinting/nsRFPService.cpp
+@@ -248,6 +248,14 @@
+ }
+ 
+ // Very simple helper functions to improve readability.
++
++/* static */
++bool nsRFPService::TwoTonedPrivateForRFP(const OriginAttributes& aAttrs) {
++  // Burner tabs use containers 0x70000000 to 0x7effffff: keep in step with
++  // TwoTonedBurner.sys.mjs.
++  return aAttrs.IsPrivateBrowsing() || (aAttrs.mUserContextId >= 0x70000000 &&
++                                        aAttrs.mUserContextId < 0x7f000000);
++}
+ 
+ /* static */
+ bool nsRFPService::IsRFPPrefEnabled(bool aIsPrivateMode) {
+--- a/dom/base/Document.cpp
++++ b/dom/base/Document.cpp
+@@ -18959,9 +18959,13 @@
+ }
+ 
+ bool Document::ShouldResistFingerprinting(RFPTarget aTarget) const {
++  // TwoToned: burner tabs count as private here.
+   return mShouldResistFingerprinting &&
+-         nsRFPService::IsRFPEnabledFor(this->IsInPrivateBrowsing(), aTarget,
+-                                       mOverriddenFingerprintingSettings);
++         nsRFPService::IsRFPEnabledFor(
++             this->IsInPrivateBrowsing() ||
++                 nsRFPService::TwoTonedPrivateForRFP(
++                     NodePrincipal()->OriginAttributesRef()),
++             aTarget, mOverriddenFingerprintingSettings);
+ }
+ 
+ void Document::RecordCanvasUsage(CanvasUsage& aUsage) {
+--- a/dom/workers/WorkerPrivate.cpp
++++ b/dom/workers/WorkerPrivate.cpp
+@@ -6805,8 +6805,9 @@
+ bool WorkerPrivate::ShouldResistFingerprinting(RFPTarget aTarget) const {
+   return mLoadInfo.mShouldResistFingerprinting &&
+          nsRFPService::IsRFPEnabledFor(
+-             mLoadInfo.mOriginAttributes.IsPrivateBrowsing(), aTarget,
+-             mLoadInfo.mOverriddenFingerprintingSettings);
++             // TwoToned: burner tabs count as private here.
++             nsRFPService::TwoTonedPrivateForRFP(mLoadInfo.mOriginAttributes),
++             aTarget, mLoadInfo.mOverriddenFingerprintingSettings);
+ }
+ 
+ void WorkerPrivate::SetRemoteWorkerController(RemoteWorkerChild* aController) {
+@@ -7155,7 +7156,9 @@
+       mOverriddenFingerprintingSettings(
+           aWorkerPrivate.mLoadInfo.mOverriddenFingerprintingSettings),
+       mIsChrome(aWorkerPrivate.IsChromeWorker()),
+-      mIsPrivateBrowsing(aWorkerPrivate.IsPrivateBrowsing()),
++      // TwoToned: burner tabs count as private here.
++      mIsPrivateBrowsing(nsRFPService::TwoTonedPrivateForRFP(
++          aWorkerPrivate.GetOriginAttributes())),
+       mWindowID(aWorkerPrivate.WindowID()),
+       mCookieJarSettings(aWorkerPrivate.CookieJarSettings()),
+       mInheritedFontVisibility(InheritedWorkerFontVisibility(aWorkerPrivate)),

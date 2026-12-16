@@ -11,14 +11,14 @@
     />
     <meta name="color-scheme" content="light dark" />
     <title>TwoToned Settings</title>
-    <link rel="icon" href="chrome://browser/content/twotoned/logo.svg" />
+    <link rel="icon" href="chrome://branding/content/icon32.png" />
     <link rel="stylesheet" href="chrome://browser/content/twotoned/settings.css" />
     <link rel="stylesheet" href="chrome://browser/content/twotoned/brand.css" />
     <script type="module" src="chrome://browser/content/twotoned/settings.mjs"></script>
   </head>
   <body>
     <header class="page-header">
-      <img src="chrome://browser/content/twotoned/logo.svg" alt="" width="40" height="40" />
+      <img src="chrome://browser/content/twotoned/browser-logo.svg" alt="" width="40" height="40" />
       <div>
         <h1>TwoToned Settings</h1>
         <p class="subtle">Settings for TwoToned's own features. Everything else is in
@@ -109,6 +109,8 @@
             <span class="subtle">In dark mode, sites with their own dark mode use it, and TwoToned darkens the rest.
               Turn it off for one site from the TwoToned menu.</span>
             <span class="subtle off-hint" id="force-dark-off" hidden>Only in dark mode.</span>
+            <span class="subtle off-hint" id="force-dark-blend" hidden>Off while Fingerprinting protection (Privacy)
+              is Blend in: a darkened page can tell, which sets you apart.</span>
           </div>
           <input type="checkbox" class="switch" id="force-dark" />
         </div>
@@ -730,29 +732,34 @@
               Standard keeps sites working. Strong also hides details like your screen, fonts, graphics card and
               browser version, so a few sites may look or work a little differently; trusted sites stay on
               Standard. Dark mode, local times, your language and video calls aren't affected.</span>
+            <span class="subtle">Blend in goes as far as it can to make you look like everyone else, giving up
+              your own choices: sites see light mode, UTC time, English and a US keyboard, page zoom isn't
+              remembered per site, and TwoToned's dark websites are off. Video calls see standard device names.
+              Trusted sites stay on Standard.</span>
           </div>
           <select class="select" id="fingerprinting-level">
             <option value="standard">Standard</option>
             <option value="strong">Strong</option>
+            <option value="blend">Blend in</option>
           </select>
         </div>
 
         <div class="row">
           <div class="label">
-            <label class="title" for="private-max">Strongest protection in private windows</label>
-            <span class="subtle">Private windows hide as much as possible about your device, such as your
-              time zone, fonts and screen size. Some sites may look different.</span>
+            <label class="title" for="private-max">Strongest protection in private windows and burner tabs</label>
+            <span class="subtle">Private windows and burner tabs hide as much as possible about your device,
+              such as your time zone, fonts and screen size. Some sites may look different.</span>
           </div>
           <input type="checkbox" class="switch" id="private-max" />
         </div>
 
         <div class="row">
           <div class="label">
-            <label class="title" for="letterboxing">Letterboxing in private windows</label>
+            <label class="title" for="letterboxing">Letterboxing in private windows and burner tabs</label>
             <span class="subtle">Adds grey margins around pages so sites see one of a few common window sizes,
               not your exact one.</span>
             <span class="subtle off-hint" id="letterboxing-off" hidden>Turn on Strongest protection in private
-              windows above to change this.</span>
+              windows and burner tabs above to change this.</span>
           </div>
           <input type="checkbox" class="switch" id="letterboxing" />
         </div>
@@ -1283,7 +1290,7 @@
       </section>
     </main>
     <footer class="twotoned-signature">
-      <img src="chrome://browser/content/twotoned/logo.svg" alt="" />
+      <img src="chrome://browser/content/twotoned/browser-logo.svg" alt="" />
       <span>TwoToned Browser</span>
     </footer>
   </body>

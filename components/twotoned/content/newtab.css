@@ -283,7 +283,7 @@ body[data-background="accent"] #search:focus-visible {
   width: 24px;
   height: 24px;
   background: currentColor;
-  mask: url("chrome://browser/content/twotoned/logo.svg") center / contain no-repeat;
+  mask: url("chrome://browser/content/twotoned/browser-logo.svg") center / contain no-repeat;
 }
 body[data-background="accent"] #signature img {
   display: none;

@@ -46,7 +46,7 @@ export const LOCK_TOPIC = "twotoned-lock-changed";
 
 const COVER_ID = "twotoned-lock";
 const STYLESHEET = "chrome://browser/content/twotoned/lock.css";
-const LOGO = "chrome://browser/content/twotoned/logo.svg";
+const LOGO = "chrome://browser/content/twotoned/browser-logo.svg";
 const HTML_NS = "http://www.w3.org/1999/xhtml";
 // Shortcuts that still work while locked: quit, hide and minimize. Every
 // other key is stopped before the window sees it.

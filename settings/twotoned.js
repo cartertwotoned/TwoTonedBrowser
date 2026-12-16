@@ -71,7 +71,7 @@ pref("privacy.fingerprintingProtection.pbmode", true);
 // Private windows: the strongest mode (resist fingerprinting). Settings can turn it off.
 pref("privacy.resistFingerprinting.pbmode", true);
 pref("privacy.resistFingerprinting.letterboxing", false);   // Settings › Privacy switch
-pref("twotoned.fingerprinting.level", "standard");          // normal windows: standard or strong (TwoTonedSites)
+pref("twotoned.fingerprinting.level", "standard");          // normal windows: standard, strong or blend (TwoTonedSites)
 // Common tracking parameters, on top of Firefox's own list.
 pref("privacy.query_stripping.strip_list", "utm_source utm_medium utm_campaign utm_term utm_content utm_id utm_name utm_reader utm_referrer utm_social utm_brand fbclid gclid gclsrc dclid gbraid wbraid msclkid yclid twclid ttclid li_fat_id igshid mc_cid mc_eid _hsenc _hsmi __hssc __hstc __hsfp hsctatracking oly_anon_id oly_enc_id vero_conv vero_id rb_clickid s_cid _openstat mkt_tok wickedid epik ck_subscriber_id");
 // Clipboard alerts on; clearing the clipboard after copies is off (seconds, 0 = off).

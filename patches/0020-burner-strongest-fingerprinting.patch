@@ -1,0 +1,79 @@
+--- a/dom/base/nsContentUtils.cpp
++++ b/dom/base/nsContentUtils.cpp
+@@ -2799,6 +2799,22 @@
+ 
+   MOZ_ASSERT(cookieJarSettings);
+   return cookieJarSettings.forget();
++}
++
++// TwoToned: burner tabs get private windows' fingerprinting protection
++// ("Strongest protection in private windows and burner tabs"). Burner tabs use
++// containers 0x70000000 to 0x7effffff: keep in step with TwoTonedBurner.sys.mjs.
++static bool TwoTonedPrivateForRFP(const OriginAttributes& aAttrs) {
++  return aAttrs.IsPrivateBrowsing() || (aAttrs.mUserContextId >= 0x70000000 &&
++                                        aAttrs.mUserContextId < 0x7f000000);
++}
++
++static bool TwoTonedPrivateForRFP(nsIChannel* aChannel) {
++  if (NS_UsePrivateBrowsing(aChannel)) {
++    return true;
++  }
++  nsCOMPtr<nsILoadInfo> loadInfo = aChannel->LoadInfo();
++  return loadInfo && TwoTonedPrivateForRFP(loadInfo->GetOriginAttributes());
+ }
+ 
+ bool nsContentUtils::ETPSaysShouldNotResistFingerprinting(
+@@ -2820,7 +2836,7 @@
+ 
+ bool nsContentUtils::ETPSaysShouldNotResistFingerprinting(
+     nsIChannel* aChannel, nsILoadInfo* aLoadInfo) {
+-  bool isPBM = NS_UsePrivateBrowsing(aChannel);
++  bool isPBM = TwoTonedPrivateForRFP(aChannel);
+ 
+   nsCOMPtr<nsICookieJarSettings> cookieJarSettings =
+       GetCookieJarSettings(aLoadInfo);
+@@ -2993,7 +3009,7 @@
+     return ShouldResistFingerprinting("Null Object", aTarget);
+   }
+ 
+-  bool isPBM = NS_UsePrivateBrowsing(aChannel);
++  bool isPBM = TwoTonedPrivateForRFP(aChannel);
+ 
+   if (MOZ_LOG_TEST(nsContentUtils::ResistFingerprintingLog(),
+                    mozilla::LogLevel::Debug)) {
+@@ -3115,7 +3131,7 @@
+     const char* aJustification, RFPTarget aTarget) {
+   // With this check, we can ensure that the prefs and target say yes, so only
+   // an exemption would cause us to return false.
+-  bool isPBM = aOriginAttributes.IsPrivateBrowsing();
++  bool isPBM = TwoTonedPrivateForRFP(aOriginAttributes);
+ 
+   MOZ_LOG(nsContentUtils::ResistFingerprintingLog(), LogLevel::Debug,
+           ("Inside ShouldResistFingerprinting_dangerous(nsIURI*,"
+@@ -3176,7 +3192,7 @@
+       BasePrincipal::Cast(aPrincipal)->OriginAttributesRef();
+   // With this check, we can ensure that the prefs and target say yes, so only
+   // an exemption would cause us to return false.
+-  bool isPBM = originAttributes.IsPrivateBrowsing();
++  bool isPBM = TwoTonedPrivateForRFP(originAttributes);
+ 
+   if (MOZ_LOG_TEST(nsContentUtils::ResistFingerprintingLog(),
+                    mozilla::LogLevel::Debug)) {
+--- a/toolkit/components/resistfingerprinting/RFPHelper.sys.mjs
++++ b/toolkit/components/resistfingerprinting/RFPHelper.sys.mjs
+@@ -368,7 +368,14 @@
+       // ... source code
+       currentURI.schemeIs("view-source") ||
+       // ... browser extensions
+-      contentPrincipal.addonPolicy
++      contentPrincipal.addonPolicy ||
++      // TwoToned: ... anything but private windows and burner tabs (containers
++      // 0x70000000 to 0x7effffff, see TwoTonedBurner.sys.mjs)
++      !(
++        contentPrincipal.privateBrowsingId > 0 ||
++        (contentPrincipal.userContextId >= 0x70000000 &&
++          contentPrincipal.userContextId < 0x7f000000)
++      )
+     );
+   }
+ 

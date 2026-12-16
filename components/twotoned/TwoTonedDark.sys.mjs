@@ -11,11 +11,14 @@
  * fingerprinting protection reports the same thing for everyone. TwoToned
  * darkens those pages itself instead, so the site isn't told.
  *
+ * Off while fingerprinting protection is "Blend in": a darkened page can tell
+ * it was changed, which sets you apart.
+ *
  * A site can be shown in its original colors. In private windows that lasts
  * until TwoToned closes and nothing is written to disk.
  */
 
-import { TwoTonedSites } from "resource:///modules/twotoned/TwoTonedSites.sys.mjs";
+import { FINGERPRINTING_LEVEL_PREF, TwoTonedSites } from "resource:///modules/twotoned/TwoTonedSites.sys.mjs";
 
 export const DARK_PREFS = {
   enabled: "twotoned.forceDark.enabled",
@@ -50,7 +53,7 @@ export const TwoTonedDark = {
       return;
     }
     this._initialized = true;
-    for (let pref of Object.values(DARK_PREFS)) {
+    for (let pref of [...Object.values(DARK_PREFS), FINGERPRINTING_LEVEL_PREF]) {
       Services.prefs.addObserver(pref, () => this._update());
     }
     this._publish();
@@ -60,8 +63,14 @@ export const TwoTonedDark = {
   get active() {
     return (
       Services.prefs.getBoolPref(DARK_PREFS.enabled, true) &&
-      Services.prefs.getStringPref(DARK_PREFS.mode, "dark") != "light"
+      Services.prefs.getStringPref(DARK_PREFS.mode, "dark") != "light" &&
+      !this.blendIn
     );
+  },
+
+  /** Fingerprinting protection is Blend in, which turns dark websites off. */
+  get blendIn() {
+    return TwoTonedSites.fingerprintingLevel == "blend";
   },
 
   isOff(site, isPrivate = false) {

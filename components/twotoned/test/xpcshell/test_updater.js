@@ -85,3 +85,27 @@ add_task(async function same_version() {
   equal(await TwoTonedUpdater.check(), null, "the installed version isn't offered");
   equal(TwoTonedUpdater.state.status, "uptodate", "and it says up to date");
 });
+
+// The banner's button: a failed download can be tried again, and a click
+// while downloading does nothing (it used to look like the button was broken).
+add_task(async function install_again_after_error() {
+  serve(manifest({ published: "2026-12-03T00:00:00Z" }));
+  await TwoTonedUpdater.check();
+  let downloads = 0;
+  let realDownload = TwoTonedUpdater._download;
+  TwoTonedUpdater._download = async () => {
+    downloads++;
+    throw new Error("network down");
+  };
+  await TwoTonedUpdater.installAndRestart();
+  equal(TwoTonedUpdater.state.status, "error", "the failure is shown");
+  ok(TwoTonedUpdater._installFailed, "as an install failure");
+  equal(TwoTonedUpdater.state.manifest?.version, "9.9.9", "the update is remembered");
+  await TwoTonedUpdater.installAndRestart();
+  equal(downloads, 2, "Try again downloads again");
+  TwoTonedUpdater.state = { status: "downloading", manifest: manifest() };
+  await TwoTonedUpdater.installAndRestart();
+  equal(downloads, 2, "a click while downloading does nothing");
+  TwoTonedUpdater.state = { status: "idle" };
+  TwoTonedUpdater._download = realDownload;
+});

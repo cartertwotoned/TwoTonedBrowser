@@ -5,6 +5,26 @@ section for the version being released as its release notes, so add one before
 releasing. Changes not released yet go under Unreleased; rename it to the
 version number when releasing.
 
+## Unreleased
+
+New:
+
+- Fingerprinting protection has a Blend in level (TwoToned Settings ›
+  Privacy) that makes you look as much like everyone else as it can: sites
+  see light mode, UTC time, English and a US keyboard, and TwoToned's dark
+  websites are off. Trusted sites stay on Standard.
+- Strongest protection and letterboxing now cover burner tabs as well as
+  private windows.
+- TwoToned's pages, the lock screen and Firefox's own pages show the
+  TwoToned Browser logo instead of the TwoToned Studios one.
+
+Fixed:
+
+- The update banner's Update and restart button seemed to do nothing: it
+  closed the banner and downloaded with nothing on screen. The banner now
+  shows the download, and any error with Try again.
+- Letterboxing was added to normal windows too, not only private ones.
+
 ## 1.4.0
 
 New:

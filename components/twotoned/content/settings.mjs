@@ -2009,7 +2009,12 @@ function init() {
     )
   );
   updaters.push(() => {
-    setDependent("force-dark", Services.prefs.getStringPref(PREFS.mode, "dark") != "light");
+    let blend = Services.prefs.getStringPref("twotoned.fingerprinting.level", "standard") == "blend";
+    setDependent("force-dark", Services.prefs.getStringPref(PREFS.mode, "dark") != "light" && !blend);
+    $("#force-dark-blend").hidden = !blend;
+    if (blend) {
+      $("#force-dark-off").hidden = true;
+    }
   });
   initFonts(updaters);
   updaters.push(

@@ -1,0 +1,11 @@
+--- a/browser/components/sidebar/sidebar-customize.mjs
++++ b/browser/components/sidebar/sidebar-customize.mjs
+@@ -360,7 +360,7 @@
+           )}
+         </div>
+         <div id="manage-twotoned-settings" class="manage-settings">
+-          <img src="chrome://browser/content/twotoned/logo.svg" class="icon" role="presentation" />
++          <img src="chrome://browser/content/twotoned/browser-logo.svg" class="icon" role="presentation" />
+           <a
+             href="about:twotoned"
+             @click=${this.openTwoTonedSettings}

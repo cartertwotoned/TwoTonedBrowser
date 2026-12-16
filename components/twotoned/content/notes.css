@@ -56,7 +56,7 @@
   flex: none;
   width: 14px;
   height: 14px;
-  background: url("chrome://browser/content/twotoned/logo.svg") center / contain no-repeat;
+  background: url("chrome://browser/content/twotoned/browser-logo.svg") center / contain no-repeat;
 }
 
 #twotoned-notes[data-style="floating"] .twotoned-notes-header {

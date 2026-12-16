@@ -54,4 +54,5 @@ browser.jar:
     content/browser/twotoned/top-sites.txt  (data/top-sites.txt)
     content/browser/twotoned/menu.svg       (content/menu.svg)
     content/browser/twotoned/logo.svg       (content/logo.svg)
+    content/browser/twotoned/browser-logo.svg (content/browser-logo.svg)
     content/browser/twotoned/claude.svg     (content/claude.svg)
