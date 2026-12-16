@@ -977,6 +977,11 @@ function initCustomizations(updaters) {
       on => Services.prefs.setBoolPref(BURNER_PREFS.newTabs, on)
     ),
     bindChoice(
+      "burner-untrusted",
+      () => TwoTonedBurner.untrustedMode,
+      value => Services.prefs.setStringPref(BURNER_PREFS.untrusted, value)
+    ),
+    bindChoice(
       "bookmarks-bar",
       () => Services.prefs.getStringPref("twotoned.bookmarksBar.show", "newtab"),
       value => Services.prefs.setStringPref("twotoned.bookmarksBar.show", value)

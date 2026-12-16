@@ -210,3 +210,49 @@ add_task(async function max_safety() {
   equal(Services.prefs.getBoolPref("twotoned.maxSafety.isolated"), false, "off again");
   equal(Services.prefs.getBoolPref("twotoned.maxSafety.untrusted"), false, "untrusted sites as normal");
 });
+
+add_task(async function untrusted_in_burners() {
+  const { TwoTonedBurner, BURNER_PREFS, BURNER_MAX, isSignInPage } = ChromeUtils.importESModule(
+    "resource:///modules/twotoned/TwoTonedBurner.sys.mjs"
+  );
+  const { TwoTonedSites } = ChromeUtils.importESModule("resource:///modules/twotoned/TwoTonedSites.sys.mjs");
+  const { TwoTonedAccounts } = ChromeUtils.importESModule("resource:///modules/twotoned/TwoTonedAccounts.sys.mjs");
+  let uri = spec => Services.io.newURI(spec);
+  let inBurner = id => id >= BURNER_MIN && id < BURNER_MAX;
+
+  ok(isSignInPage(uri("https://accounts.google.com/o/oauth2/auth")), "Google sign-in");
+  ok(isSignInPage(uri("https://www.paypal.com/checkoutnow")), "PayPal, subdomain");
+  ok(isSignInPage(uri("https://github.com/login/oauth/authorize")), "GitHub sign-in, by path");
+  ok(isSignInPage(uri("https://www.facebook.com/v19.0/dialog/oauth")), "Facebook versioned sign-in");
+  ok(!isSignInPage(uri("https://github.com/mozilla")), "other GitHub pages");
+  ok(!isSignInPage(uri("https://notpaypal.com/")), "a lookalike isn't a subdomain");
+
+  equal(TwoTonedBurner.untrustedMode, "off", "off by default");
+  equal(TwoTonedBurner.contextForNavigation(uri("https://example.net/"), 0), null, "off: stays");
+  equal(TwoTonedAccounts.containerForNavigation(uri("https://example.net/"), 0), null, "off: accounts hook too");
+
+  Services.prefs.setStringPref(BURNER_PREFS.untrusted, "links");
+  ok(inBurner(TwoTonedBurner.contextForNavigation(uri("https://example.net/a"), 0)), "untrusted: a burner");
+  ok(inBurner(TwoTonedAccounts.containerForNavigation(uri("https://example.net/a"), 0)), "through the accounts hook");
+  ok(
+    TwoTonedBurner.contextForNavigation(uri("https://example.net/"), 0) !=
+      TwoTonedBurner.contextForNavigation(uri("https://example.net/"), 0),
+    "a new burner each time"
+  );
+  equal(TwoTonedBurner.contextForNavigation(uri("https://example.net/"), BURNER_MIN + 5), null, "a burner stays itself");
+  equal(TwoTonedBurner.contextForNavigation(uri("https://example.net/"), 3), null, "a container stays itself");
+  equal(TwoTonedBurner.contextForNavigation(uri("https://accounts.google.com/"), 0), null, "sign-in stays");
+  equal(TwoTonedBurner.contextForNavigation(uri("about:robots"), 0), null, "not a website");
+
+  TwoTonedSites.setTrusted("example.net", true);
+  equal(TwoTonedBurner.contextForNavigation(uri("https://www.example.net/"), 0), null, "trusted stays");
+  TwoTonedSites.setTrusted("example.net", false);
+
+  let account = TwoTonedAccounts.add("example.org");
+  equal(TwoTonedBurner.contextForNavigation(uri("https://example.org/"), 0), null, "a site with accounts stays");
+  TwoTonedAccounts.remove("example.org", account);
+
+  Services.prefs.setStringPref(BURNER_PREFS.untrusted, "bogus");
+  equal(TwoTonedBurner.untrustedMode, "off", "an unknown value is off");
+  Services.prefs.clearUserPref(BURNER_PREFS.untrusted);
+});

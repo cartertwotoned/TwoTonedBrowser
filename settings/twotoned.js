@@ -244,6 +244,7 @@ pref("twotoned.safety.downloadLevel", "standard"); // dangerous, standard, stric
 // Burner tabs
 pref("twotoned.burner.color", "");            // "" matches TwoToned's second color
 pref("twotoned.burner.newTabs", false);
+pref("twotoned.burner.untrusted", "off");      // off, links or all: untrusted sites open in burner tabs
 
 // ---- Sleeping tabs and video pop-out (TwoTonedTabSleep.sys.mjs, TwoTonedPopOut.sys.mjs) ----
 pref("twotoned.tabs.sleepAfter", 60);           // minutes unused before a tab sleeps; 0 = never

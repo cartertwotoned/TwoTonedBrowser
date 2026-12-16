@@ -125,6 +125,20 @@
           aren't well known are also checked with them before they open. Only the site's address is
           sent. You can skip this and add keys later.</p>
         <div class="card" id="safety-services"></div>
+        <p class="subtle" id="burner-untrusted-heading" style="margin-top: 24px">Optional: open sites you haven't trusted in burner tabs, so
+          each visit starts fresh and they can't recognize you from last time. You'll be signed out of them each
+          time you close their tab; trust a site to keep it.</p>
+        <div class="card choices" role="radiogroup" aria-labelledby="burner-untrusted-heading">
+          <label class="choice"><input type="radio" name="burner-untrusted" value="off" />
+            <span><span class="title">Off</span>
+              <span class="subtle">Sites open in normal tabs.</span></span></label>
+          <label class="choice"><input type="radio" name="burner-untrusted" value="links" />
+            <span><span class="title">Links from other sites</span>
+              <span class="subtle">Addresses you type and bookmarks still open normally.</span></span></label>
+          <label class="choice"><input type="radio" name="burner-untrusted" value="all" />
+            <span><span class="title">Every untrusted site</span>
+              <span class="subtle">The most private. Trust the sites you sign in to.</span></span></label>
+        </div>
         <div class="actions">
           <button type="button" class="button" data-back>Back</button>
           <button type="button" class="button primary" data-next>Next</button>

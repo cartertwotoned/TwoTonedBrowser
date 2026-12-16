@@ -183,12 +183,30 @@ function initPasswords() {
   });
 }
 
+// ---- Untrusted sites in burner tabs ----
+
+function initBurner() {
+  const { TwoTonedBurner, BURNER_PREFS } = ChromeUtils.importESModule(
+    "resource:///modules/twotoned/TwoTonedBurner.sys.mjs"
+  );
+  for (let radio of document.querySelectorAll('input[name="burner-untrusted"]')) {
+    radio.addEventListener("change", () => Services.prefs.setStringPref(BURNER_PREFS.untrusted, radio.value));
+  }
+  updaters.push(() => {
+    let mode = TwoTonedBurner.untrustedMode;
+    for (let radio of document.querySelectorAll('input[name="burner-untrusted"]')) {
+      radio.checked = radio.value == mode;
+    }
+  });
+}
+
 // ---- Start ----
 
 function init() {
   initPasswords();
   initLook();
   initStart();
+  initBurner();
   $("#safety-services").replaceChildren(...SERVICES.filter(s => s.id != "google").map(serviceRow));
   $("#google-service").replaceChildren(...SERVICES.filter(s => s.id == "google").map(serviceRow));
   updaters.push(() => {

@@ -38,6 +38,7 @@ import { DEFAULTS as ACCENT_DEFAULTS, PREFS as ACCENT_PREFS, sanitizeColor } fro
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
+  TwoTonedBurner: "resource:///modules/twotoned/TwoTonedBurner.sys.mjs",
 });
 
 // Keep clear of the burner range (TwoTonedBurner.sys.mjs) and of
@@ -309,7 +310,8 @@ export const TwoTonedAccounts = {
     }
     let site = siteOf(uri);
     let recent = site ? this.recent(site) : 0;
-    return recent || null;
+    // Otherwise an untrusted site may open in a burner (Settings › Tabs).
+    return recent || lazy.TwoTonedBurner.contextForNavigation(uri, baselineUserContextId);
   },
 
   // ---- Tab labels ----

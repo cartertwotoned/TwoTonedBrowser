@@ -407,6 +407,9 @@ export const TwoTonedSiteMenu = {
       heading.textContent = site ?? "Burner tab";
       note.textContent =
         "This is a burner tab. Links you open from it are burners too. Nothing is kept: its cookies and data are deleted when its last tab closes, and it isn't saved in your history.";
+      if (site && !isPrivate) {
+        this._renderBurnerTrust(body, browser, site);
+      }
     } else if (!site) {
       heading.textContent = "TwoToned";
       note.textContent = "Site settings are available when you're on a website.";
@@ -433,6 +436,44 @@ export const TwoTonedSiteMenu = {
       body.append(safety);
     }
     return [body];
+  },
+
+  /**
+   * In a burner: "Trust this site" moves the page out of the burner into a
+   * normal tab, signed out, where its logins are kept from now on.
+   */
+  _renderBurnerTrust(body, browser, site) {
+    let doc = body.ownerDocument;
+    let win = doc.defaultView;
+    let row = doc.createElementNS(HTML_NS, "div");
+    row.style.cssText = "display: flex; flex-direction: column; gap: 4px;";
+    let button = doc.createElementNS(HTML_NS, "button");
+    button.id = "twotoned-menu-burner-trust";
+    button.textContent = "Trust this site and open it normally";
+    let hint = doc.createElementNS(HTML_NS, "p");
+    hint.style.cssText = "margin: 0; opacity: 0.75; font-size: 0.9em;";
+    hint.textContent =
+      "Opens this page in a normal tab, where you'll need to sign in again. From then on the site keeps its logins and doesn't open in burner tabs.";
+    button.addEventListener("click", () => {
+      TwoTonedSites.setTrusted(site, true);
+      let tab = win.gBrowser.getTabForBrowser(browser);
+      let url = browser.currentURI.spec;
+      let normal = win.gBrowser.addTab(url, {
+        userContextId: 0,
+        index: tab ? tab._tPos + 1 : undefined,
+        triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
+      });
+      win.gBrowser.selectedTab = normal;
+      if (tab) {
+        win.gBrowser.removeTab(tab);
+      }
+      let panel = body.closest("panel");
+      if (panel) {
+        lazy.PanelMultiView.hidePopup(panel);
+      }
+    });
+    row.append(button, hint);
+    body.append(row);
   },
 
   _renderSite(body, browser, site, isPrivate, note) {

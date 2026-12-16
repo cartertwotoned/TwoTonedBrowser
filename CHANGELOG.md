@@ -13,6 +13,11 @@ New:
   Privacy) that makes you look as much like everyone else as it can: sites
   see light mode, UTC time, English and a US keyboard, and TwoToned's dark
   websites are off. Trusted sites stay on Standard.
+- Untrusted sites can open in burner tabs (TwoToned Settings › Tabs, off by
+  default): either links from other sites, or every untrusted site. Each
+  visit starts fresh, so sites can't recognize you from last time. Trusted
+  sites, sites with accounts, and sign-in and payment pages open normally,
+  and a burner tab's TwoToned menu can trust its site and open it normally.
 - Strongest protection and letterboxing now cover burner tabs as well as
   private windows.
 - TwoToned's pages, the lock screen and Firefox's own pages show the

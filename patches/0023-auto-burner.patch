@@ -1,0 +1,64 @@
+--- a/netwerk/ipc/DocumentLoadListener.cpp
++++ b/netwerk/ipc/DocumentLoadListener.cpp
+@@ -851,7 +851,7 @@
+ // must keep the container it already has.
+ static Maybe<uint32_t> SelectContainerForNavigation(
+     nsIURI* aURI, CanonicalBrowsingContext* aContext,
+-    uint32_t aBaselineContainer) {
++    uint32_t aBaselineContainer, nsDocShellLoadState* aLoadState) {
+   if (!StaticPrefs::privacy_containers_switchDuringNavigation_enabled()) {
+     return Nothing();
+   }
+@@ -914,6 +914,33 @@
+   if (NS_WARN_IF(NS_FAILED(siteContainers->ContainerForNavigation(
+           aURI, aBaselineContainer, &targetContainer)))) {
+     return Nothing();
++  }
++
++  // TwoToned: untrusted sites in burner tabs (browser/components/twotoned/
++  // TwoTonedBurner.sys.mjs). Only a page you chose to open moves: never a
++  // redirect (aLoadState is null), a form post, a page a site opened by itself
++  // or one from the linking page's own site. With "Links from other sites",
++  // typed addresses and bookmarks stay too.
++  if (targetContainer >= 0x70000000 && targetContainer < 0x7f000000 &&
++      targetContainer != aBaselineContainer) {
++    if (!aLoadState || aLoadState->PostDataStream()) {
++      return Some(aBaselineContainer);
++    }
++    nsIPrincipal* triggering = aLoadState->TriggeringPrincipal();
++    if (triggering && triggering->GetIsContentPrincipal()) {
++      bool thirdParty = true;
++      if (!aLoadState->HasValidUserGestureActivation() ||
++          NS_FAILED(triggering->IsThirdPartyURI(aURI, &thirdParty)) ||
++          !thirdParty) {
++        return Some(aBaselineContainer);
++      }
++    } else {
++      nsAutoCString mode;
++      Preferences::GetCString("twotoned.burner.untrusted", mode);
++      if (!mode.EqualsLiteral("all")) {
++        return Some(aBaselineContainer);
++      }
++    }
+   }
+ 
+   return Some(targetContainer);
+@@ -1045,7 +1072,7 @@
+ 
+   if (!aLoadState->LoadIsFromSessionHistory()) {
+     Maybe<uint32_t> targetUserContextId = SelectContainerForNavigation(
+-        aLoadState->URI(), documentContext, attrs.mUserContextId);
++        aLoadState->URI(), documentContext, attrs.mUserContextId, aLoadState);
+     if (targetUserContextId && *targetUserContextId != attrs.mUserContextId) {
+       attrs.mUserContextId = *targetUserContextId;
+       mSwitchedContainer = true;
+@@ -3615,7 +3642,8 @@
+           mLoadingSessionHistoryInfo->mLoadIsFromSessionHistory)) {
+       OriginAttributes attrs = loadInfoFromChannel->GetOriginAttributes();
+       if (Maybe<uint32_t> targetUserContextId =
+-              SelectContainerForNavigation(uri, bc, attrs.mUserContextId)) {
++              SelectContainerForNavigation(uri, bc, attrs.mUserContextId,
++                                           nullptr)) {
+         attrs.mUserContextId = *targetUserContextId;
+         loadInfoFromChannel->SetOriginAttributes(attrs);
+       }

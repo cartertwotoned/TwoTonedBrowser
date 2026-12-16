@@ -17,6 +17,16 @@
  * skips search and form history. When the last tab of a burner closes, its
  * cookies, storage and cache are deleted. Burners that were open when
  * TwoToned last quit are deleted at the next start.
+ *
+ * Opening untrusted sites in burners (Settings › Tabs, off by default):
+ * contextForNavigation() is asked, through TwoTonedAccounts and
+ * patches/0009, which container a page from another site should load in.
+ * For a site that isn't trusted, has no accounts and isn't a sign-in or
+ * payment page (SIGN_IN_HOSTS), it answers with a new burner, and Firefox
+ * opens the page in a new tab in it. patches/0023-auto-burner.patch keeps
+ * redirects, form posts, pop-ups that talk to their opener, and pages
+ * moving within their own site where they are, and with "Links from other
+ * sites" also typed addresses and bookmarks.
  */
 
 import { SHORTCUTS, TwoTonedShortcuts } from "resource:///modules/twotoned/TwoTonedShortcuts.sys.mjs";
@@ -30,7 +40,9 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
+  TwoTonedAccounts: "resource:///modules/twotoned/TwoTonedAccounts.sys.mjs",
   TwoTonedLock: "resource:///modules/twotoned/TwoTonedLock.sys.mjs",
+  TwoTonedSites: "resource:///modules/twotoned/TwoTonedSites.sys.mjs",
 });
 
 // Keep in step with patches/0008-burner-tabs.patch.
@@ -43,7 +55,110 @@ const ATTR = "twotoned-burner";
 export const BURNER_PREFS = {
   color: "twotoned.burner.color", // "" matches TwoToned's colors
   newTabs: "twotoned.burner.newTabs", // new tabs (Cmd+T, +) are burners
+  // Untrusted sites open in burners: "off", "links" (links from other
+  // sites) or "all" (also typed addresses, bookmarks and search results).
+  // Keep in step with patches/0023-auto-burner.patch.
+  untrusted: "twotoned.burner.untrusted",
 };
+export const UNTRUSTED_MODES = ["off", "links", "all"];
+
+/**
+ * Sign-in and payment pages that never move into a burner: moving them in
+ * the middle of a sign-in or a payment would break it. A host matches
+ * itself and its subdomains; a path, if given, must start the page's path
+ * (www.facebook.com/v matches the versioned sign-in pages, /v19.0/dialog/oauth).
+ * Bank checks (3-D Secure) are form posts or frames, which never move anyway.
+ */
+export const SIGN_IN_HOSTS = [
+  // Sign in with Google, Microsoft, Apple, Facebook, GitHub and others
+  "accounts.google.com",
+  "accounts.youtube.com",
+  "login.microsoftonline.com",
+  "login.microsoft.com",
+  "login.live.com",
+  "account.live.com",
+  "appleid.apple.com",
+  "idmsa.apple.com",
+  "www.facebook.com/dialog/oauth",
+  "www.facebook.com/v",
+  "github.com/login",
+  "github.com/session",
+  "gitlab.com/oauth",
+  "gitlab.com/users/sign_in",
+  "discord.com/oauth2",
+  "discord.com/login",
+  "x.com/i/oauth2",
+  "api.x.com/oauth",
+  "api.twitter.com/oauth",
+  "www.linkedin.com/oauth",
+  "login.yahoo.com",
+  "api.login.yahoo.com",
+  "id.atlassian.com",
+  "auth.atlassian.com",
+  "slack.com/oauth",
+  "slack.com/openid",
+  "www.amazon.com/ap",
+  "na.account.amazon.com",
+  "id.twitch.tv",
+  "accounts.spotify.com",
+  "login.salesforce.com",
+  // Sign-in services that sites use for their own logins
+  "auth0.com",
+  "okta.com",
+  "oktapreview.com",
+  "onelogin.com",
+  "duosecurity.com",
+  "clerk.accounts.dev",
+  "accounts.dev",
+  "login.gov",
+  "b2clogin.com",
+  "cognito.amazoncognito.com",
+  "amazoncognito.com",
+  "auth.services.adobe.com",
+  "steamcommunity.com/openid",
+  // Payments
+  "paypal.com",
+  "paypalobjects.com",
+  "checkout.stripe.com",
+  "connect.stripe.com",
+  "hooks.stripe.com",
+  "pay.google.com",
+  "payments.google.com",
+  "pay.amazon.com",
+  "payments.amazon.com",
+  "klarna.com",
+  "afterpay.com",
+  "clearpay.co.uk",
+  "affirm.com",
+  "checkout.shopify.com",
+  "shop.app",
+  "squareup.com/login",
+  "checkout.square.site",
+  "venmo.com",
+  "cash.app",
+  "wise.com/login",
+  "link.com",
+];
+
+/** Whether a page is a sign-in or payment page from SIGN_IN_HOSTS. */
+export function isSignInPage(uri) {
+  let host, path;
+  try {
+    host = uri.asciiHost.toLowerCase();
+    path = uri.filePath.toLowerCase();
+  } catch {
+    return false;
+  }
+  return SIGN_IN_HOSTS.some(entry => {
+    let slash = entry.indexOf("/");
+    let entryHost = slash < 0 ? entry : entry.slice(0, slash);
+    let entryPath = slash < 0 ? "" : entry.slice(slash);
+    return (
+      (host == entryHost || host.endsWith("." + entryHost)) &&
+      path.startsWith(entryPath)
+    );
+  });
+}
 const MENU_ID = "twotoned-context-openlinkinburner";
 const APPMENU_ID = "twotoned-appmenu-burner";
 const STYLE_URI =
@@ -127,6 +242,43 @@ export const TwoTonedBurner = {
       win.gURLBar?.select();
     }
     return tab;
+  },
+
+  /** "off", "links" or "all": when untrusted sites open in burners. */
+  get untrustedMode() {
+    let mode = Services.prefs.getStringPref(BURNER_PREFS.untrusted, "off");
+    return UNTRUSTED_MODES.includes(mode) ? mode : "off";
+  },
+
+  /**
+   * The container a page from another site should load in when untrusted
+   * sites open in burners: a new burner, or null to leave it where it is.
+   * Only pages outside any container move, never one already in a burner,
+   * an account or a container of your own. patches/0023 decides which loads
+   * are asked (links only, or typed addresses too) and keeps redirects, form
+   * posts and pop-ups where they are.
+   */
+  contextForNavigation(uri, baselineUserContextId) {
+    if (baselineUserContextId != 0 || this.untrustedMode == "off" || lazy.TwoTonedLock.burnersLocked) {
+      return null;
+    }
+    let site = lazy.TwoTonedAccounts.siteOf(uri);
+    if (
+      !site ||
+      lazy.TwoTonedSites.isTrusted(site) ||
+      lazy.TwoTonedAccounts.listAll().some(entry => entry.site == site && entry.accounts?.length) ||
+      isSignInPage(uri)
+    ) {
+      return null;
+    }
+    // Recorded when its tab opens (_markTab); a load that doesn't go ahead
+    // leaves nothing to delete.
+    let inUse = new Set(this._pending());
+    let id;
+    do {
+      id = BURNER_MIN + Math.floor(Math.random() * (BURNER_MAX - BURNER_MIN));
+    } while (inUse.has(id));
+    return id;
   },
 
   /** A container number that no open tab is using. */

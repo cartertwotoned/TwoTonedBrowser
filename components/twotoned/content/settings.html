@@ -275,6 +275,21 @@
 
         <div class="row">
           <div class="label">
+            <label class="title" for="burner-untrusted">Open untrusted sites in burner tabs</label>
+            <span class="subtle">Each visit to a site you haven't trusted starts fresh, so it can't recognize you
+              from last time. You'll be signed out of untrusted sites each time you close their tab. Trusted sites,
+              sites with accounts, and sign-in and payment pages always open normally; trust a site from the
+              TwoToned menu to keep it.</span>
+          </div>
+          <select class="select" id="burner-untrusted">
+            <option value="off">Off</option>
+            <option value="links">Links from other sites</option>
+            <option value="all">Every untrusted site</option>
+          </select>
+        </div>
+
+        <div class="row">
+          <div class="label">
             <label class="title" for="bookmarks-bar">Bookmarks toolbar</label>
             <span class="subtle">Where the toolbar under the address bar shows. It only appears once it has bookmarks.</span>
           </div>
