@@ -48,7 +48,8 @@ turned off or changed in Settings.
 - Remembered camera, microphone and location permissions expire after 7 days
 - Burner tabs (Cmd+Option+B on Mac, Ctrl+Alt+B elsewhere): their own throwaway cookie
   jar, no history, deleted when closed. Links opened from a burner are burners too
-  (right-click the + button for a new tab or a new burner tab)
+  (right-click the + button for a new tab or a new burner tab). Optionally, untrusted sites
+  open in burner tabs by themselves, so each visit starts fresh
 - Optional: keep history only for sites you trust, and a VPN guard that asks before a
   site opens or a search runs without a VPN (both off unless you turn them on)
 - Maximum safety (off unless you turn it on): turns off the fast JavaScript compilers and

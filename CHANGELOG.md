@@ -7,6 +7,8 @@ version number when releasing.
 
 ## Unreleased
 
+## 1.4.1
+
 New:
 
 - Fingerprinting protection has a Blend in level (TwoToned Settings ›
@@ -27,8 +29,11 @@ Fixed:
 
 - The update banner's Update and restart button seemed to do nothing: it
   closed the banner and downloaded with nothing on screen. The banner now
-  shows the download, and any error with Try again.
-- Letterboxing was added to normal windows too, not only private ones.
+  shows the download, and any error with Try again. Updating from 1.4.0 still
+  uses the old banner: if it seems to do nothing, update from TwoToned
+  Settings › Updates instead.
+- Letterboxing was added to normal windows and trusted sites too, not only
+  private windows.
 
 ## 1.4.0
 
