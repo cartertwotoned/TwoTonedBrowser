@@ -5,8 +5,9 @@ section for the version being released as its release notes, so add one before
 releasing. Changes not released yet go under Unreleased; rename it to the
 version number when releasing.
 
-## Unreleased
+## 1.4.2
 
+- Firefox 162.0.2, with its security fixes.
 ## 1.4.1
 
 New:
