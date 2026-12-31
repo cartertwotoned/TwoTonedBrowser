@@ -96,9 +96,9 @@ jobs:
           version, firefox = sys.argv[1:]
           path = "CHANGELOG.md"
           text = open(path).read()
-          line = f"- Firefox {firefox}, with its security fixes."
+          line = f"- Firefox {firefox}, with its fixes."
           if re.search(r"^## Unreleased$", text, re.M):
-              text = re.sub(r"^## Unreleased\n\n", f"## {version}\n\n{line}\n", text, count=1, flags=re.M)
+              text = re.sub(r"^## Unreleased\n\n(?=(## )?)", lambda m: f"## Unreleased\n\n## {version}\n\n{line}\n" + ("\n" if m[1] else ""), text, count=1, flags=re.M)
           else:
               text = re.sub(r"^## ", f"## {version}\n\n{line}\n\n## ", text, count=1, flags=re.M)
           open(path, "w").write(text)
@@ -114,7 +114,7 @@ jobs:
             gh issue close "$issue" --comment "The patches apply now: main moved to Firefox $LATEST."
           fi
           {
-            echo "Firefox $LATEST is out with security fixes, and TwoToned's patches apply to it, so main now uses it as TwoToned $version."
+            echo "Firefox $LATEST is out, and TwoToned's patches apply to it, so main now uses it as TwoToned $version."
             echo
             echo "The Windows installer is building now (Actions › Release). To publish:"
             echo

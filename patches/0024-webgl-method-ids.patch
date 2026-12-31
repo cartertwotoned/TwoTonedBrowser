@@ -1,0 +1,18 @@
+--- a/dom/canvas/WebGLMethodDispatcher.h
++++ b/dom/canvas/WebGLMethodDispatcher.h
+@@ -31,7 +31,14 @@
+ 
+ // Defines each method the WebGLMethodDispatcher handles.  The COUNTER value
+ // is used as a cross-process ID for each of the methods.
+-#define DEFINE_ASYNC(_METHOD) DEFINE_METHOD_DISPATCHER(__COUNTER__, _METHOD, 0)
++//
++// TwoToned: counted from here, not from the start of the file being compiled.
++// Any header included earlier that uses __COUNTER__ (even in another .cpp file
++// of the same unified build) would otherwise give the page and the GPU process
++// different IDs for the same method, which breaks WebGL on every site.
++static constexpr size_t kTwoTonedFirstMethod = __COUNTER__ + 1;
++#define DEFINE_ASYNC(_METHOD) \
++  DEFINE_METHOD_DISPATCHER(__COUNTER__ - kTwoTonedFirstMethod, _METHOD, 0)
+ 
+ DEFINE_ASYNC(HostWebGLContext::CreateBuffer)
+ DEFINE_ASYNC(HostWebGLContext::CreateFramebuffer)

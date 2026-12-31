@@ -5,9 +5,20 @@ section for the version being released as its release notes, so add one before
 releasing. Changes not released yet go under Unreleased; rename it to the
 version number when releasing.
 
+## Unreleased
+
 ## 1.4.2
 
-- Firefox 162.0.2, with its security fixes.
+- Firefox 162.0.2, which fixes tabs crashing on some sites, blank pages after
+  following a link, reversed Hebrew and Arabic text on some sites, and web
+  calls that failed to connect.
+
+Fixed:
+
+- 3D graphics (WebGL) didn't work on any site in 1.4.1. That also left some
+  sites, such as printables.com, stuck on "Just a moment..." while checking
+  that you're not a bot.
+
 ## 1.4.1
 
 New:
